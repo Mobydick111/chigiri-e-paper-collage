@@ -604,6 +604,8 @@ def choose_materials(run_path,search_report,decisions,output_dir):
         review = run['trial_geometry']['review'] if parent else run.get('geometry_review')
         check_appearance(review, read(decisions))
     result=choose(root,search_report,decisions,output_dir)
+    if result['status'] in ('AWAITING_TRIAL_REVIEW','TRIAL_REVIEW_EXHAUSTED'):
+        run['trial_review']=result
     if run.get('artwork_route') == 'album-v2' and result['status']=='READY_FOR_ASSEMBLY':
         plan = read(result['piece_plan'])
         assigned = {str(p['id']):p['source_crop_id'] for p in plan['pieces']}
@@ -621,6 +623,12 @@ def choose_materials(run_path,search_report,decisions,output_dir):
                              if run.get('artwork_route') == 'album-v2' else
                              'Keep the result and issues; repair exact choices or use assemble-diagnostic and next-round.')
     return result
+
+@operation('review-trial', 'run_path')
+def review_trial(run_path,assessment,reader_id):
+    from trial_review import record
+    root,run=load(run_path)
+    return record(root,run,assessment,reader_id)
 
 @operation('preflight-coverage', 'run_path')
 def preflight_coverage(run_path,plan_path,output_dir):
@@ -691,7 +699,7 @@ def assemble(run_path,plan_path,*,diagnostic_output=None):
     if not diagnostic:
         from material_selection import validate_selection
         from material_candidates import check_recorded_grades
-        check_recorded_grades(validate_selection(plan))
+        check_recorded_grades(validate_selection(plan, run))
     fields=['reference_production','source_records','material_candidate_record']
     if not diagnostic:fields.append('material_candidate_review')
     for field in fields:
@@ -788,6 +796,7 @@ def assemble(run_path,plan_path,*,diagnostic_output=None):
         files.update(Path(plan[k]['path']) for k in ['reference_production','source_records','material_candidate_record','material_candidate_review'])
         files.add(Path(plan['material_selection_decision']['path']))
         selected_record=read(plan['material_candidate_record']['path'])
+        files.update(Path(selected_record['trial_review'][key]['path']) for key in ('request','binding','assessment'))
         files.add(Path(selected_record['proposal_report']['path']))
         proposal_report=read(selected_record['proposal_report']['path'])
         files.update(Path(row['path']) for row in proposal_report['proposals'].values())
@@ -970,7 +979,7 @@ def finish(run_path,assessment):
     if availability.get('qualification_status')=='FAIL':
         raise ValueError('version cannot be certified. Use share-result to export the render locally with its failed checks')
     from material_selection import validate_selection
-    validate_selection(read(assembly['piece_plan']['path']))
+    validate_selection(read(assembly['piece_plan']['path']), run)
     for row in read(out/'asset-hashes.json'):
         if sha256(row['path'])!=row['sha256']:raise ValueError('delivered asset changed: '+row['path'])
     if integrity['coverage']['status']!='PASS' or integrity['source_issues']:raise ValueError('version cannot be certified. Use share-result to export the render locally with its failed checks')

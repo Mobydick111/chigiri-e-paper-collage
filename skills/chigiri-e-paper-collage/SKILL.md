@@ -49,6 +49,8 @@ Use `photo` when recognizable photographic structure matters. Preserve purposefu
 
 Agent [automatic grading](references/materials.md#automatic-grading-limits) limits each cut’s visible median shift to **16 L\*** and **20 in the a\*b\* plane**. Plan source windows within both limits. Search ranks the actual graded colour against the intended strength alongside native colour and texture. Inspect `limited_piece_ids` and `grade_fit` in the trial, then check the whole subject and its key details. If a cut misses its role, try a closer window or another permitted source. These limits leave the viewer’s manual edits, saved settings and PNG export unchanged.
 
+**Before locking materials on any route**, submit the inspected choices to `choose-materials`. At `AWAITING_TRIAL_REVIEW`, spawn a fresh independent agent without conversation history for the [trial art review](references/materials.md#independent-trial-art-review). Give it only its own task name, the request path and digest. Have the critic submit its own verdict with `review-trial`, then inspect the recorded result. On REVISE, change the flagged material, inspect the new trial and get a fresh critique. Allow two repairs. Never approve your own trial or override a rejection at quota. Only after `TRIAL_APPROVED` repeat the identical selection to lock it. Keep both independent identification readings separate.
+
 After assembling the real materials, place the entire group of papers on the standard delivery canvas. Inspect its size, position, surrounding paper and small details at thumbnail and delivery size. If the group crowds the frame or sits awkwardly, use [`reframe`](references/geometry.md#final-placement) before approving the final image.
 
 ## Conversation and delivery

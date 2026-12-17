@@ -24,6 +24,12 @@ Task budgets initially allow 4 artwork calls, 2 guide calls, 6 material searches
 3 assemblies and 2 diagnostic assemblies. The shared ledger also tracks up to
 2 successful trial-evidence preparations per artwork attempt where applicable.
 V2 moves from reference review to tracing without a preselection trial.
+After geometry review, the [independent trial art review](materials.md#independent-trial-art-review)
+allows two repairs across the case. Each of the first two recorded REVISE verdicts
+adds one material search, even if the initial six were spent. Replanning from existing
+cuts and reviewing the trial spend no searches or assemblies. A third REVISE
+returns `TRIAL_REVIEW_EXHAUSTED`. Preserve the trials and critique locally and
+report the unfinished stage. No quota selection can approve a failed trial.
 `case_id` and shared `case-budget.json` persist across linked runs;
 same materials or sibling folders do not merge independent creations. Continue an
 existing task with `init --continue-case RUN`; missing shared records must be restored,

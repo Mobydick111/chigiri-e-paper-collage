@@ -13,7 +13,7 @@ import joint_workflow as j
 from guide_spec import make_guide_spec
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from PIL import Image
-from current_fixture import TwoSheetRunFixture, FINAL_CHECKS
+from current_fixture import reviewed_choice, TwoSheetRunFixture, FINAL_CHECKS
 
 
 class V16WorkflowTests(TwoSheetRunFixture, unittest.TestCase):
@@ -74,7 +74,7 @@ class V16WorkflowTests(TwoSheetRunFixture, unittest.TestCase):
             key=record['candidate_ids']['1']
             candidates=j.read(report['proposals']['1']['path'])['candidates']
             self.assertEqual(record['grade_fit']['1'],next(c['grade_fit'] for c in candidates if c['id']==key))
-        chosen=j.choose_materials(self.p,result['report'],self.decisions(result),self.base/'chosen')
+        chosen=reviewed_choice(self.p,result['report'],self.decisions(result),self.base/'chosen')
         self.assertEqual(chosen['status'],'READY_FOR_ASSEMBLY')
         self.assertTrue(j.read(chosen['report'])['allocation']['selected']['1']['grade_fit']['limited'])
 
@@ -84,7 +84,7 @@ class V16WorkflowTests(TwoSheetRunFixture, unittest.TestCase):
         self.assertFalse((self.base / 'search/material-candidates.json').exists())
         self.assertTrue(all('frozen_material' not in p for p in j.read(result['piece_plan'])['pieces']))
         decisions = self.decisions(result, choose_last=True)
-        chosen = j.choose_materials(self.p, result['report'], decisions, self.base / 'chosen')
+        chosen = reviewed_choice(self.p, result['report'], decisions, self.base / 'chosen')
         self.assertEqual(chosen['status'], 'READY_FOR_ASSEMBLY')
         selected = j.read(chosen['report'])['allocation']['selected']
         self.assertEqual({k: c['id'] for k, c in selected.items()},
@@ -104,7 +104,7 @@ class V16WorkflowTests(TwoSheetRunFixture, unittest.TestCase):
         for key, cid in record['candidate_ids'].items():
             decision['pieces'][key]['candidate_id'] = cid
         decisions = self.put('planned-decision.json', decision)
-        chosen = j.choose_materials(self.p, result['report'], decisions, self.base / 'planned-chosen')
+        chosen = reviewed_choice(self.p, result['report'], decisions, self.base / 'planned-chosen')
         self.assertEqual(chosen['status'], 'READY_FOR_ASSEMBLY')
 
     def test_whole_subject_planner_rejects_changed_evidence(self):
@@ -136,7 +136,7 @@ class V16WorkflowTests(TwoSheetRunFixture, unittest.TestCase):
         self.assertFalse((self.base/'search/material-candidates.json').exists())
         planned=plan_materials(self.p,result['report'],self.base/'quota-plan',seconds=.2)
         self.assertEqual(planned['status'],'NEEDS_VISUAL_REVIEW')
-        selected=j.choose_materials(self.p,result['report'],self.decisions(result),self.base/'quota-chosen')
+        selected=reviewed_choice(self.p,result['report'],self.decisions(result),self.base/'quota-chosen')
         self.assertEqual(selected['status'],'READY_FOR_ASSEMBLY')
 
     def test_assigned_material_is_a_hard_binding_without_required_flag(self):
@@ -169,7 +169,7 @@ class V16WorkflowTests(TwoSheetRunFixture, unittest.TestCase):
 
     def test_all_locked_search_keeps_exact_stock_and_saves_proposals(self):
         first = self.search()
-        selected = j.choose_materials(self.p, first['report'], self.decisions(first), self.base / 'chosen')
+        selected = reviewed_choice(self.p, first['report'], self.decisions(first), self.base / 'chosen')
         roles = j.read(self.roles)
         roles['locked_piece_ids'] = ['1', '2']
         locked = self.put('locked.json', roles)
@@ -193,7 +193,7 @@ class V16WorkflowTests(TwoSheetRunFixture, unittest.TestCase):
 
     def test_final_rejection_preserves_previous_delivery(self):
         result = self.search()
-        selected = j.choose_materials(self.p, result['report'], self.decisions(result), self.base / 'chosen')
+        selected = reviewed_choice(self.p, result['report'], self.decisions(result), self.base / 'chosen')
         with contextlib.redirect_stderr(io.StringIO()):
             rendered = j.assemble(self.p, selected['piece_plan'])
         out = Path(rendered['version'])

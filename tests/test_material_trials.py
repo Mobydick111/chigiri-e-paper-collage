@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills' / 'chigiri-e-paper-collage'/'scripts'))
-from current_fixture import CurrentRunFixture
+from current_fixture import reviewed_choice, CurrentRunFixture
 import joint_workflow as j
 import album_workflow as album
 from material_groups import expand, expand_evidence, review_reasons
@@ -104,7 +104,7 @@ class MaterialTrials(CurrentRunFixture, unittest.TestCase):
         data = dict(report_sha256=j.sha256(search['report']), decision='SELECT', reviewer='test',
                     native_size_inspected=True, pieces={k:dict(candidate_id=cid,evidence='Observed grain.')
                                                        for k,cid in ids.items()}, **extra)
-        return j.choose_materials(self.root,search['report'],self.put(name+'.json',data),self.base/name)
+        return reviewed_choice(self.root,search['report'],self.put(name+'.json',data),self.base/name)
 
     def exact(self, name, search, ids):
         receipt = plan_materials(self.root,search['report'],self.base/name,

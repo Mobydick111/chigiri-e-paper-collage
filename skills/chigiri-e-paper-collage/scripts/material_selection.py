@@ -9,6 +9,7 @@ from workflow_timing import timed
 from workflow_metrics import measured, operation
 import copy
 import json
+from contextlib import nullcontext
 from pathlib import Path
 
 import cv2
@@ -59,7 +60,7 @@ def _photo_comparisons(selected, proposals, locked):
     return comparisons
 
 
-def validate_selection(plan):
+def validate_selection(plan, run=None):
     """A v16 render must replay an explicit, exact Agent selection."""
     record = read(_checked_asset(plan['material_candidate_record']))
     if record.get('decision_contract_version') != 2:
@@ -90,6 +91,8 @@ def validate_selection(plan):
             raise ValueError('allocated material differs from the Agent choice')
         if candidate.get('agent_frame') != decision['pieces'][key].get('agent_frame'):
             raise ValueError('allocated frame differs from the Agent choice')
+    from trial_review import validate_receipt
+    validate_receipt(record, decision, run)
     return selected
 
 
@@ -224,7 +227,9 @@ def selection_canvas(out, root, selected, visible, boxes, size, previous_preview
     for key, row in selected.items():
         if reuse and key in reuse[1]:
             continue
-        with Image.open(_checked_asset(row['evidence']['graded'])) as graded:
+        # The selection step has already checked and decoded these exact candidates.
+        loaded = row.get('_graded')
+        with (nullcontext(loaded) if loaded is not None else Image.open(_checked_asset(row['evidence']['graded']))) as graded:
             mask = Image.fromarray(crops[key])
             if graded.size != mask.size:
                 raise ValueError(f'Material preview crop dimensions differ from its mask: {key}')
@@ -469,7 +474,7 @@ def choose(root, search_report, decisions, output_dir):
         raise ValueError('Candidate ranking changed. Search materials again before selection.')
     if decision.get('report_sha256') != sha256(report_path):
         raise ValueError('material selection decision is stale')
-    if not decision.get('reviewer'):
+    if not isinstance(decision.get('reviewer'), str) or not decision['reviewer'].strip():
         raise ValueError('material selection requires an Agent reviewer')
     for row in report['inputs'].values():
         _checked_asset(row)
@@ -561,6 +566,12 @@ def choose(root, search_report, decisions, output_dir):
     expand_evidence(decision, grouping, review_reasons(plan, grouping, picks, visible, changed, wider))
     # Singleton choices: the allocator cannot silently substitute a numeric winner.
     allocation = allocate_candidates(pool, beam_width=32)
+    if allocation['selected']:
+        from trial_review import require_review
+        receipt, pending = require_review(root, read(root/'run.json'), report_path, decision['reviewer'],
+                                          allocation['selected'], plan, visible, boxes, index)
+        if pending:
+            return pending
     out.mkdir(parents=True, exist_ok=True)
     write(out / 'selection-decision.json', decision)
     if not allocation['selected']:
@@ -590,6 +601,7 @@ def choose(root, search_report, decisions, output_dir):
     record = {'version': 2, 'decision_contract_version': 2,
               'status': 'AGENT_SELECTED', 'inputs': report['inputs'],
               'proposal_report': asset(report_path),
+              'trial_review': receipt,
               'selection_decision': asset(out / 'selection-decision.json'),
               'reference_sha256': report['inputs']['reference']['sha256'],
               'allocation': _public(allocation), 'diagnostics': report['diagnostics']}

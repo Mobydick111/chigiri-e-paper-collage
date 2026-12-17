@@ -10,7 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1] / 'skills' / 'chigiri-e-paper-collage'/'scripts'))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import test_v16_workflow as fixtures
-from current_fixture import FINAL_CHECKS
+from current_fixture import reviewed_choice, FINAL_CHECKS
 import joint_workflow as j
 import iteration_workflow as it
 import orchestrate_generation as cli
@@ -23,7 +23,7 @@ class G9ReviewTests(fixtures.V16WorkflowTests):
         run=j.read(self.p/'run.json')
         self.put('run.json',run)
         result=self.search()
-        chosen=j.choose_materials(self.p,result['report'],self.decisions(result),self.base/'chosen')
+        chosen=reviewed_choice(self.p,result['report'],self.decisions(result),self.base/'chosen')
         with contextlib.redirect_stderr(io.StringIO()):
             out=Path(j.assemble(self.p,chosen['piece_plan'])['version'])
         review={'version':str(out),'image_sha256':j.sha256(out/'final-collage.png'),

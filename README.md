@@ -28,6 +28,8 @@ python "$skill/scripts/check_environment.py"
 
 重新打开 Codex 会话，确认能看到 `$chigiri-e-paper-collage`。本地自检只检查 Python 依赖和知识库。创作需要智能体能读取图片并使用生图、编辑工具。默认优先使用内置工具，缺少相应能力时可[配置自己的 OpenAI API](skills/chigiri-e-paper-collage/references/image-backends.md)。API 调用可能产生费用。
 
+正式拼贴还需要能够独立看图的子 Agent。锁定素材前，它会对照参考图、照片和真实试贴检查色彩、纹样与细节。退回后主 Agent 最多返修两轮，每轮重新送审。无法调用独立评审时会保留试贴，等恢复后继续。
+
 ## 第一次创作
 
 把 JPG、PNG 或 WebP 照片放在一个文件夹里，在 Codex 中发送下面任意一条。把示例路径改为自己的照片路径。

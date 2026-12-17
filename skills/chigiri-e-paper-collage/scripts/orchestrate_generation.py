@@ -170,7 +170,7 @@ def _bounded_summary(summary):
         return summary
     summary.update(truncated=True, full_output_hint='Use --output full for the complete requested result.')
     for key in ('conflicting_piece_ids', 'empty_piece_ids', 'unchecked_piece_ids',
-                'lock_blocked_piece_ids', 'packing_unresolved_piece_ids', 'limited_piece_ids'):
+                'lock_blocked_piece_ids', 'packing_unresolved_piece_ids', 'limited_piece_ids', 'trial_actions'):
         if size() > 8192 and key in summary:
             summary.pop(key)
     for key in list(summary.get('result_paths', {}))[::-1]:
@@ -238,7 +238,7 @@ def _summary(command: str, result, run_path: Path) -> dict:
             'NEEDS_MATERIAL_REVISION': next_step or 'adjust authorized material windows or choices on the reviewed masks',
             'NEEDS_GEOMETRY_REVISION': 'inspect the coverage report and adjust edge protection on the reviewed masks',
             'DIAGNOSTIC_UNVERIFIED': 'keep this diagnosis separate and repair the affected material choices',
-            'AWAITING_MATERIAL_SELECTION': 'compare framing sheets, inspect native cuts and confirm exact IDs and frame numbers',
+            'AWAITING_MATERIAL_SELECTION': 'compare framing sheets and native cuts, then choose-materials with exact IDs and frames for independent trial review',
             'ALLOCATION_CONFLICT': 'choose non-overlapping source windows for the affected locked pieces',
         }
         next_step = album_steps.get(status, next_step)
@@ -257,7 +257,8 @@ def _summary(command: str, result, run_path: Path) -> dict:
     for key in ('geometry_status', 'allocation_status', 'solution_count', 'cache_hits', 'searched_piece_count',
                 'coverage_precheck_status','material_binding_status','call_id','timing_error',
                 'source_return','source_return_error','recording_mode','unassigned_subject_pixels',
-                'filled_gap_pixels','changed_pixels','canvas','placement','quick_reference'):
+                'filled_gap_pixels','changed_pixels','canvas','placement','quick_reference',
+                'request_sha256','repairs_remaining'):
         if key in payload:
             summary[key] = payload[key]
     for key in ('empty_piece_ids', 'conflicting_piece_ids', 'unchecked_piece_ids',
@@ -268,6 +269,11 @@ def _summary(command: str, result, run_path: Path) -> dict:
             summary[key+'_count'] = len(payload[key])
     if payload.get('limited_piece_ids'):
         summary['next_step'] += ' Compare limited pieces in context, largest colour misses first. See grade_fit in the preview or plan.'
+    if payload.get('request_sha256') and payload.get('issues'):
+        summary['trial_actions'] = [dict(check=i['check'], piece_ids=i['piece_ids'][:10],
+                                         action=i['action'][:160]) for i in payload['issues'][:5]]
+    if payload.get('request_sha256') and payload.get('reader_id'):
+        summary['reader_id'] = payload['reader_id'][:256]
     if payload.get('render_cache'):
         summary['render_cache'] = payload['render_cache']
     if payload.get('native_preview'):
@@ -425,6 +431,10 @@ def inspect_run(run_path: Path, section='status', piece_id=None, filter_text=Non
         result['issue_count'] = _issue_count(run)
         from case_budget import snapshot, attempt_scope
         result['budget']=snapshot(run,attempt_scope(root))
+        trial = run.get('trial_review')
+        if trial and trial['status'] == run['status']:
+            result.update(trial)
+            return result
         if run.get('status') in ('NEEDS_NEXT_ROUND','NEEDS_FINE_REVISION','NEEDS_MATERIAL_REVISION') and run.get('iteration_checkpoint'):
             row=run['iteration_checkpoint'];path=Path(row['path'])
             if path.is_file() and joint.sha256(path)==row['sha256']:
@@ -488,7 +498,7 @@ def build_parser():
     p=sub.add_parser('start-call',help='Account for a built-in model call immediately before invoking it; API calls account automatically')
     _add_output_argument(p)
     p.add_argument('--request',type=Path,required=True)
-    for name,help_text in [('prepare','Freeze the route-specific artwork request'),('record-image','Bind the generated reference to its exact inputs'),('record-failure','Record an actual failed model call against its finite budget'),('review','Review reference subject, real material language and small details'),('prepare-guide','Freeze a model edit that traces the approved original artwork'),('record-guide','Bind the actual guide edit to its artwork and frozen request'),('record-guide-failure','Record an actual failed guide-edit model call'),('review-guide','Compare original art with the guide edit before extraction'),('outline-extract','Extract the frozen guide colour and completeness diagnostics'),('outline-import','Import reviewed ownership, critical features and ordered underlaps'),('outline-revise','Stage a motif-led local comparison on eligible reviewed artwork'),('search-materials','Propose native-scale original-source cuts, without approving them'),('plan-materials','Propose a complete stock-safe allocation for visual review'),('choose-materials','Freeze exact Agent candidate choices or reject the proposal set'),('assemble','Reuse verified paper assets, independently compose the version and check coverage'),('review-final','Accept, reject for revision, and explicitly select the best fine version')]:
+    for name,help_text in [('prepare','Freeze the route-specific artwork request'),('record-image','Bind the generated reference to its exact inputs'),('record-failure','Record an actual failed model call against its finite budget'),('review','Review reference subject, real material language and small details'),('prepare-guide','Freeze a model edit that traces the approved original artwork'),('record-guide','Bind the actual guide edit to its artwork and frozen request'),('record-guide-failure','Record an actual failed guide-edit model call'),('review-guide','Compare original art with the guide edit before extraction'),('outline-extract','Extract the frozen guide colour and completeness diagnostics'),('outline-import','Import reviewed ownership, critical features and ordered underlaps'),('outline-revise','Stage a motif-led local comparison on eligible reviewed artwork'),('search-materials','Propose native-scale original-source cuts, without approving them'),('plan-materials','Propose a complete stock-safe allocation for visual review'),('choose-materials','Request independent trial review, lock approved exact choices or reject proposals'),('assemble','Reuse verified paper assets, independently compose the version and check coverage'),('review-final','Accept, reject for revision, and explicitly select the best fine version')]:
         p=sub.add_parser(name,help=help_text);_add_output_argument(p);p.add_argument('--run',type=Path,required=True)
         if name in ['outline-extract','outline-import','outline-revise','search-materials','choose-materials','plan-materials']:p.add_argument('--output-dir',type=Path,required=True)
         if name in ['review','review-guide','review-final']:p.add_argument('--assessment',type=Path,required=True)
@@ -507,6 +517,11 @@ def build_parser():
             p.add_argument('--search-report',type=Path,required=True);p.add_argument('--decisions',type=Path,required=True)
         if name in ['search-materials','assemble']:p.add_argument('--piece-plan',type=Path,required=True)
         if name=='search-materials':p.add_argument('--roles',type=Path)
+    p=sub.add_parser('review-trial',help='Record a fresh independent critique of the exact proposed selection')
+    _add_output_argument(p)
+    p.add_argument('--run',type=Path,required=True)
+    p.add_argument('--assessment',type=Path,required=True)
+    p.add_argument('--reader-id',required=True,help='Actual independent agent identifier from the host')
     p=sub.add_parser('material-atlas',help='Inspect registered native crops on a coordinate sheet before choosing placements')
     _add_output_argument(p)
     p.add_argument('--run',type=Path,required=True)
@@ -695,6 +710,7 @@ def _execute(a):
                     root,_=joint.load(a.run)
                     r=plan_materials(root,a.search_report,a.output_dir,a.seconds,a.seed,a.preview_choices)
                 elif a.command=='choose-materials':r=joint.choose_materials(a.run,a.search_report,a.decisions,a.output_dir)
+                elif a.command=='review-trial':r=joint.review_trial(a.run,a.assessment,a.reader_id)
                 elif a.command=='preflight-coverage':r=joint.preflight_coverage(a.run,a.piece_plan,a.output_dir)
                 elif a.command=='add-material-sources':
                     from material_sources import extend_sources

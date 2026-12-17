@@ -16,7 +16,7 @@ import case_budget
 import joint_workflow as j
 import material_candidates as candidates
 from material_selection import plan_materials
-from current_fixture import CurrentRunFixture
+from current_fixture import reviewed_choice, trial_reply, CurrentRunFixture
 from source_workflow import resolve_source
 
 
@@ -41,7 +41,7 @@ class IncrementalAllocationTests(CurrentRunFixture, unittest.TestCase):
             reviewer='fixture', native_size_inspected=True, decision='SELECT',
             pieces={key: dict(candidate_id=cid, evidence='Native fixture marks inspected.')
                     for key, cid in allocation['candidate_ids'].items()}))
-        return j.choose_materials(self.root, self.initial, decisions, self.base/'chosen')['piece_plan']
+        return reviewed_choice(self.root, self.initial, decisions, self.base/'chosen')['piece_plan']
 
     def test_geometry_import_performs_precheck_and_default_planning_reuses_it(self):
         self.assertTrue(self.initial.is_file())
@@ -110,6 +110,11 @@ class IncrementalAllocationTests(CurrentRunFixture, unittest.TestCase):
         decision=self.put('cached-decision.json',dict(report_sha256=j.sha256(result['report']),
             reviewer='fixture',native_size_inspected=True,decision='SELECT',pieces={key:dict(
                 candidate_id=cid,evidence='Inspected cached native evidence.') for key,cid in allocation.items()}))
+        with patch.object(Image,'open',side_effect=selected_open):
+            pending=j.choose_materials(self.root,result['report'],decision,self.base/'cached-chosen')
+        self.assertEqual(sorted(decodes),sorted(expected))
+        decodes.clear()
+        j.review_trial(self.root, self.put('critique.json', trial_reply(pending)), 'fixture-critic')
         with patch.object(Image,'open',side_effect=selected_open):
             selected=j.choose_materials(self.root,result['report'],decision,self.base/'cached-chosen')
         self.assertEqual(selected['status'],'READY_FOR_ASSEMBLY')
@@ -205,7 +210,7 @@ class IncrementalAllocationTests(CurrentRunFixture, unittest.TestCase):
         decisions=self.put('stock-selection.json',dict(report_sha256=j.sha256(result['report']),
             reviewer='fixture',native_size_inspected=True,decision='SELECT',pieces={key:dict(candidate_id=cid,
                 evidence='Repaired native stock inspected at delivery size.') for key,cid in allocation['candidate_ids'].items()}))
-        chosen=j.choose_materials(self.root,result['report'],decisions,self.base/'stock-chosen')
+        chosen=reviewed_choice(self.root,result['report'],decisions,self.base/'stock-chosen')
         self.assertEqual(chosen['status'],'READY_FOR_ASSEMBLY')
         rendered=j.assemble(self.root,chosen['piece_plan'])
         self.assertTrue((Path(rendered['version'])/'final-collage.png').is_file())
@@ -310,7 +315,7 @@ class IncrementalAllocationTests(CurrentRunFixture, unittest.TestCase):
             reviewer='fixture', native_size_inspected=True, decision='SELECT',
             pieces={'1':dict(candidate_id=alternate['id'],evidence='Alternative native patch inspected.'),
                     '2':dict(candidate_id=second['id'],evidence='Unaffected native patch retained.')}))
-        moved = j.choose_materials(self.root, self.initial, decisions, self.base/'moved-selected')['piece_plan']
+        moved = reviewed_choice(self.root, self.initial, decisions, self.base/'moved-selected')['piece_plan']
         with patch.object(candidates, 'search_candidates', wraps=candidates.search_candidates) as searched:
             result = self.search('after-lock-move', plan=moved, roles=locked)
         self.assertEqual(searched.call_count, 0)

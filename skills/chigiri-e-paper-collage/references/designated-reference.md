@@ -13,7 +13,7 @@ python3 scripts/orchestrate_generation.py prepare-guide --run RUN
 
 使用单帧不透明画稿。CLI 保留输入原件，将按原图方向解码的像素存为 `reference-approved.png`，以原尺寸描线和分片。如果原图中的主体有意贴着画框，在简报的 `frame_contacts` 列出相应边，例如 `["bottom"]`。先确认所选描线后端能输出与参考相同的尺寸。登记本身不消耗生图额度，参考图仅用于形色对照。组装后按[成品构图步骤](geometry.md#final-placement)统一交付画幅并调整整组大小和位置。
 
-直拼与指定参考都使用[分组选材和重点试排](materials.md#creative-selection-and-groups)。直拼仅在锁定前忠实纠正分区。指定参考在初次分区时按[几何规则](geometry.md#material-led-local-comparison)标出身份、表情、标志性色块和遮挡物，局部试改不得触及这些部位。
+直拼与指定参考都使用[分组选材和重点试排](materials.md#creative-selection-and-groups)，锁定素材前必须通过[独立试拼艺术评审](materials.md#independent-trial-art-review)。直拼仅在锁定前忠实纠正分区。指定参考在初次分区时按[几何规则](geometry.md#material-led-local-comparison)标出身份、表情、标志性色块和遮挡物，局部试改不得触及这些部位。
 
 ## 首轮生图
 

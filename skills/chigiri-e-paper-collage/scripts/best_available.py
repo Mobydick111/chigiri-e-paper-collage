@@ -149,7 +149,8 @@ def select_best(run_path, assessment):
         joint._validate_paper_assignments(root, run, plan['pieces'])
         updates.update(status=report['status'], working_material_search=selected)
         selection_key = 'material_search_selection'
-        next_step = 'Inspect the selected candidate pool, plan whole-stock allocation and choose exact IDs; keep source/clarity/stock checks strict.'
+        next_step = ('Inspect the selected candidate pool, plan whole-stock allocation and submit exact IDs '
+                     'with choose-materials. Independent trial review is still required.')
     else:
         version = path.parent
         if path.name != 'final-collage.png' or not (version/'layers.json').is_file():

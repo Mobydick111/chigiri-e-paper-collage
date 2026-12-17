@@ -64,7 +64,9 @@ Read only the relevant stage:
 
 After `outline-import`, use `review-geometry` to record the reference overlay, stacked masks and [thin structures](geometry.md#thin-structures). Upon approval, complete the [reading and material plan](album-v2.md#五逐片找料试贴正式贴). Register original source windows with `add-material-sources`, then inspect `material-atlas` and choose [explicit views for key pieces](materials.md#agent-directed-framing) before `search-materials`. Keep reviewed boundaries fixed. Inspect the actual candidates and the returned `allocation_precheck`. Use the existing candidate pool if the search inputs are unchanged. See [incremental material planning](materials.md#reservations-early-allocation-and-incremental-work).
 
-After `choose-materials`, read `coverage-precheck.json` before requesting a
+Use `choose-materials` to submit the exact trial for [independent art review](materials.md#independent-trial-art-review). Record the fresh agent's critique with `review-trial`, repair every rejected area and obtain a fresh reading. Repeat the matching `choose-materials` only after `TRIAL_APPROVED`.
+
+After the approved selection, read `coverage-precheck.json` before requesting a
 formal version. It uses the production paper masks and the same coverage
 threshold, and locates deficit bounds, minimum alpha and nearby piece IDs.
 After a local edge-protection edit, recheck with

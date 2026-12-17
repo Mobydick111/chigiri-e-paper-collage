@@ -20,7 +20,10 @@ python -m unittest discover -s tests
 ```sh
 python tools/export_skill.py
 SKILL_UNDER_TEST="$PWD/dist/chigiri-e-paper-collage" python -m unittest discover -s tests -p test_distribution.py
+SKILL_UNDER_TEST="$PWD/dist/chigiri-e-paper-collage" python -m unittest discover -s tests -p test_trial_review.py
 ```
+
+试拼评审测试用合成图和模拟评语核对退回、局部换料、复审、锁定和预算。手工验收时，用独立子 Agent 对实际试贴执行[艺术评审](../skills/chigiri-e-paper-collage/references/materials.md#independent-trial-art-review)，核对其看图记录、评语和选材状态。保留相册和评审记录在本地。
 
 升级动效依赖时，从官方发布包检查许可原文、版本和署名。复核打包文件头和生成的 HTML，确认单独分享后仍保留声明。将发布测试的摘要与已核对的声明保持一致。
 

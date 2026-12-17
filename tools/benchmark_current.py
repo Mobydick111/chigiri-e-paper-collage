@@ -49,7 +49,7 @@ def memory_probe(pieces, width=256, height=256):
 
 def sample():
     sys.path.insert(0, str(ROOT/'tests'))
-    from current_fixture import CurrentRunFixture
+    from current_fixture import reviewed_choice, CurrentRunFixture
     import joint_workflow as j
     from material_selection import plan_materials
     from workflow_metrics import collect
@@ -86,7 +86,7 @@ def sample():
                     reviewer='synthetic benchmark fixture', native_size_inspected=True, decision='SELECT',
                     pieces={key:dict(candidate_id=cid, evidence='Synthetic benchmark fixture selection.')
                             for key, cid in choices.items()}))
-                return timed(name, lambda: j.choose_materials(root, report, decision, base/name))
+                return timed(name, lambda: reviewed_choice(root, report, decision, base/name))
 
             selected = select('selection', ids)
             path = selected['piece_plan']

@@ -8,7 +8,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1] / 'skills' / 'chigiri-
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import joint_workflow as j
 import test_v16_workflow as fixtures
-from current_fixture import FINAL_CHECKS
+from current_fixture import reviewed_choice, FINAL_CHECKS
 from material_candidates import index_sources,conservative_footprint,footprints_overlap
 
 class JointWorkflowTests(fixtures.V16WorkflowTests):
@@ -17,7 +17,7 @@ class JointWorkflowTests(fixtures.V16WorkflowTests):
         with contextlib.redirect_stdout(io.StringIO()):
             return j.search(self.p,plan or self.piece_plan,self.base/name,roles)
     def choose(self,result,name='chosen'):
-        return j.choose_materials(self.p,result['report'],self.decisions(result),self.base/name)
+        return reviewed_choice(self.p,result['report'],self.decisions(result),self.base/name)
     def final_review(self,out,**updates):
         review={'version':str(out),'image_sha256':j.sha256(out/'final-collage.png'),'layers_sha256':j.sha256(out/'layers.json'),
                 'decision':'ACCEPT','select_as_best':True,'selection_reason':'Only valid fixture version.',

@@ -92,7 +92,7 @@ class AssembledRun(cf.TwoSheetRunFixture):
                 for key, src in report['proposals'].items()}
         decisions = self.put('decisions.json', {'report_sha256': j.sha256(search['report']), 'reviewer': 'fixture',
                                                 'native_size_inspected': True, 'decision': 'SELECT', 'pieces': rows})
-        chosen = j.choose_materials(self.root, search['report'], decisions, self.base / 'chosen')
+        chosen = cf.reviewed_choice(self.root, search['report'], decisions, self.base / 'chosen')
         with contextlib.redirect_stderr(io.StringIO()):
             return Path(j.assemble(self.root, chosen['piece_plan'])['version'])
 

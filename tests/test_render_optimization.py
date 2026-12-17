@@ -18,7 +18,7 @@ import joint_workflow as j
 import outline_workflow as outline
 import render_cache
 import workflow_timing
-from current_fixture import CurrentRunFixture
+from current_fixture import reviewed_choice, CurrentRunFixture
 
 
 class LocalPlacementTests(unittest.TestCase):
@@ -223,7 +223,7 @@ class AssemblyReuseTests(CurrentRunFixture,unittest.TestCase):
         decision = self.put('choices.json',dict(report_sha256=j.sha256(report),reviewer='fixture',
             native_size_inspected=True, decision='SELECT',
             pieces={k:dict(candidate_id=v,evidence='Native fixture marks inspected.') for k,v in choices.items()}))
-        return j.choose_materials(self.root,report,decision,self.base/'chosen')
+        return reviewed_choice(self.root,report,decision,self.base/'chosen')
 
     def test_reuse_does_not_shortcut_verification_or_link_delivery_to_cache(self):
         import case_budget

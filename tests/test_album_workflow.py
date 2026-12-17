@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills' / 'chigiri-e-paper-collage' / 'scripts'))
-from current_fixture import CurrentRunFixture, FINAL_CHECKS
+from current_fixture import reviewed_choice, CurrentRunFixture, FINAL_CHECKS
 from album_workflow import check_geometry, fixed_style, review_geometry, validate_prompt
 from blind_reading import check_reading
 from case_budget import BudgetLimitReached, snapshot, start_call
@@ -359,7 +359,7 @@ class AlbumRoutes(CurrentRunFixture, unittest.TestCase):
             joint.choose_materials(root, trial['report'], decisions, self.base / 'chosen')
         joint.write(decisions, dict(joint.read(decisions), thin_structures={
             'rim': dict(status='pass', observation='The right trial cut holds a darker band beside the front.')}))
-        chosen = joint.choose_materials(root, trial['report'], decisions, self.base / 'chosen')
+        chosen = reviewed_choice(root, trial['report'], decisions, self.base / 'chosen')
         version = Path(joint.assemble(root, chosen['piece_plan'])['version'])
         if delivery_canvas:
             with Image.open(version / 'final-collage.png') as final_image:

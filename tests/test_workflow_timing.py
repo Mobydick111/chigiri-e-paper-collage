@@ -264,7 +264,7 @@ class TimingTests(unittest.TestCase):
 
 
 # Real current-contract CLI and real stock search, all fixtures in system temp.
-from current_fixture import CurrentRunFixture, TwoSheetRunFixture
+from current_fixture import reviewed_choice, CurrentRunFixture, TwoSheetRunFixture
 import joint_workflow as joint
 
 
@@ -340,7 +340,7 @@ class TimingSearchTests(TwoSheetRunFixture, unittest.TestCase):
             choices[key]={'candidate_id':candidate['id'],'evidence':'Actual local fixture pattern inspected.'}
         decision=self.put('timing-select.json',dict(report_sha256=joint.sha256(cached['report']),
             reviewer='timing test fixture',decision='SELECT',native_size_inspected=True,pieces=choices))
-        selected=joint.choose_materials(self.root,cached['report'],decision,self.base/'selected')
+        selected=reviewed_choice(self.root,cached['report'],decision,self.base/'selected')
         early=joint.read(selected['coverage_precheck']['path'])
         self.assertEqual(early['status'],'PASS')
         self.assertIn('selection_preview',cached)

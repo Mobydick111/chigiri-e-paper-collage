@@ -104,6 +104,30 @@ Run `search-materials --run RUN --piece-plan PLAN --roles ROLES.json --output-di
 - Give every piece its exact `candidate_id` in `pieces`. An ordinary repeated member may share a concrete visual reason in `group_evidence` keyed by group ID. Separate `pieces.<id>.evidence` takes priority. Use individual evidence for accents, identity and critical parts, large planes (automatically flagged at 10% of visible subject area), selected marks, local changes, suspicious blur, conflicts or visual exceptions. Inspect the `individual_review` list for the chosen combination and flag anything else you notice. The software expands shared reasons only after an explicit reviewed SELECT. No group or board grants approval.
 - If a motif cannot fit, change framing or choose another permitted motif within the same cut. Confirm production coverage, stock and traceability.
 
+## Independent trial art review
+
+All routes require a fresh visual critic before the first lock and for any new selection. The coordinator inspects native cuts and submits a draft SELECT with its own agent identifier in `reviewer`. Use the CLI in `scripts/orchestrate_generation.py`.
+
+```sh
+python3 scripts/orchestrate_generation.py choose-materials --run RUN --search-report SEARCH/material-search.json --decisions CHOICES.json --output-dir SELECTED
+```
+
+At `AWAITING_TRIAL_REVIEW`, the proposed cuts remain unlocked and SELECTED remains unused. The CLI prepares evidence locally. **The coordinator must actually spawn a new agent** with no conversation history (`fork_turns="none"` in Codex). Use a different agent from the selector, the reference reader and every earlier critic. In Codex set the task name to `trial_critic_` followed by the first twelve digest characters. Include that assigned name so the critic never needs to enumerate agents or see their messages.
+
+> Your host task name is TASK_NAME. Independently follow the visual review in REQUEST_PATH. Its request_sha256 is REQUEST_SHA256. Inspect only the images it names. Submit your own verdict with the specified review-trial command. If direct submission is unavailable, return the requested JSON verbatim.
+
+Use `result_paths.request` and `request_sha256` from the summary. Omit the title, search scores, selection notes, desired verdict and prior conversation. The packet contains the clean reference, actual graded trial of **these** candidate IDs, numbered regions, available stock sheets and the corresponding original photos. Judge the colour relationships, hierarchy, transitions, expressive use of native marks, detail and missed opportunities at both scales. Local surprises can work. Reject a collapsed gradient or an incoherent subject even when every grade is legal. Strong colour matching alone cannot rescue a lifeless arrangement.
+
+The critic writes its own response and runs the command below with its host agent identifier. The coordinator runs `inspect --run RUN status` after the critic returns and checks the request digest, `reader_id` and recorded result against the actual handoff. If the host only permits a read-only critic, save the exact JSON from its final reply in a fresh file and submit it once with the agent ID returned by the host. Use the host transcript when available. Never fill in, rewrite or discard the verdict. If the critic cannot view the evidence, keep the review pending. For a malformed reply, request a format correction from the same critic preserving its findings. The reference and final blind readings cannot substitute for this comparison.
+
+```sh
+python3 scripts/orchestrate_generation.py review-trial --run RUN --reader-id AGENT_ID --assessment CRITIQUE.json
+```
+
+- **NEEDS_MATERIAL_REVISION** requires action by the coordinator. Read the complete critique at `result_paths.report`. For each issue inspect the indicated pieces and their neighbours. Preserve successful parts. Change windows, candidates, allowed stock, direction or bounded grading within the approved shapes and any existing source locks. Record the specific changes in `run.md`. Preview alternatives with `plan-materials` or sample new ones with `search-materials`. Inspect the result, submit the new SELECT and send the new packet to a fresh critic. It includes the previous trial and issues for a comparison of each repair. Every issue must have a visible change in at least one indicated cut. Renaming a candidate, changing an explanation or adjusting an unrelated piece cannot resolve it.
+- **TRIAL_APPROVED** permits repeating the original `choose-materials` command with the same inputs and still-empty destination. Check coverage afterwards. New choices need their own review. A rejection cannot be overridden by reusing a previous approval or by `select-best`.
+- **TRIAL_REVIEW_EXHAUSTED** follows a third rejection. Keep the best trial and the unresolved critique locally and report the incomplete stage in text. Never deliver a rejected trial as a finished collage. The [repair allowance](iteration.md#continue-rather-than-abandon) belongs to the task.
+
 ## Reservations, early allocation and incremental work
 
 Source occupancy follows [the physical-cell and Pillow-support rule](footprint-rules.md),
@@ -204,7 +228,7 @@ If the planner needs candidate expansion, locate the conflicts and expand permit
 
 Preserve a complete feasible allocation while improving it. Keep the current result and failures when no qualified choice exists. On the committed geometry only, an optional budgeted diagnosis can render complete provisional real cuts. Keep it unverified. When a piece lacks real material, retain the actual artwork and expand the permitted search. See [iteration.md](iteration.md#current-v2-routes).
 
-v16 search writes `material-search.json`, `proposal-piece-plan.json` and per-piece proposal evidence. For a complete proposed allocation, `selection-preview.json` prioritizes critical pieces and links native-size raw, graded and source-context evidence for orientation, blur and scene-residue inspection. The search leaves the production selection open. Use `choose-materials --search-report ... --decisions ... --output-dir FRESH`. Decisions bind `report_sha256`, `reviewer`, `decision: "SELECT"`, `native_size_inspected: true`, and each exact candidate ID with individual or eligible shared evidence as described [above](#comparing-trials). This records the Agent's actual choices; the allocator only checks their combined finite stock. It returns `ALLOCATION_CONFLICT` instead of silently substituting another candidate. Use new decision/output files when reselecting.
+v16 search writes `material-search.json`, `proposal-piece-plan.json` and per-piece proposal evidence. For a complete proposed allocation, `selection-preview.json` prioritizes critical pieces and links native-size raw, graded and source-context evidence for orientation, blur and scene-residue inspection. The search leaves the production selection open. Use `choose-materials --search-report ... --decisions ... --output-dir FRESH`. Decisions bind `report_sha256`, `reviewer`, `decision: "SELECT"`, `native_size_inspected: true`, and each exact candidate ID with individual or eligible shared evidence as described [above](#comparing-trials). The allocator checks combined finite stock before [independent trial art review](#independent-trial-art-review). It returns `ALLOCATION_CONFLICT` instead of silently substituting another candidate. Use new decision/output files when reselecting.
 
 Reject proposals with `decision: "REVISE"` or `"REJECT"`, located issues and actions, even when they are technically legal. Try another authorized region, direction or sampling scale. Do not use grids, enlarged blurry patches, repeated stock or a smaller subject to fill a difficult shape.
 

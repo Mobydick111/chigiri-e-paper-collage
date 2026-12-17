@@ -6,7 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills' / 'chigiri-e-paper-collage'/'scripts'))
-from current_fixture import CurrentRunFixture, FINAL_CHECKS
+from current_fixture import reviewed_choice, CurrentRunFixture, FINAL_CHECKS
 import test_v16_workflow as workflow_fixtures
 import joint_workflow as j
 import reference_guides as g
@@ -85,7 +85,7 @@ class DiagnosticTests(workflow_fixtures.V16WorkflowTests):
         self.assertEqual(rendered['image']['sha256'],j.sha256(self.p/'reference-approved.png'))
 
     def test_budgeted_fine_versions_and_imperfect_acceptance_require_local_repair(self):
-        result=self.search();chosen=j.choose_materials(self.p,result['report'],self.decisions(result),self.base/'chosen')
+        result=self.search();chosen=reviewed_choice(self.p,result['report'],self.decisions(result),self.base/'chosen')
         with contextlib.redirect_stderr(io.StringIO()):
             for _ in range(3):rendered=j.assemble(self.p,chosen['piece_plan'])
         out=Path(rendered['version']);self.assertEqual(out.name,'v03')

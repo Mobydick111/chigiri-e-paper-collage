@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills' / 'chigiri
 import joint_workflow as joint
 import material_candidates as candidates
 import stock_packing
-from current_fixture import TwoSheetRunFixture
+from current_fixture import reviewed_choice, TwoSheetRunFixture
 from orchestrate_generation import _summary
 
 
@@ -38,7 +38,7 @@ class WorkflowRepairTests(TwoSheetRunFixture, unittest.TestCase):
             native_size_inspected=True, decision='SELECT',
             pieces={key:dict(candidate_id=cid, evidence='Inspected actual native fixture cut.')
                     for key,cid in allocation['candidate_ids'].items()}))
-        return joint.choose_materials(self.root, search['report'], decision, self.base/name)
+        return reviewed_choice(self.root, search['report'], decision, self.base/name)
 
     def test_log_failure_returns_completed_render_with_one_budget_charge(self):
         chosen = self.select(self.search('search'))

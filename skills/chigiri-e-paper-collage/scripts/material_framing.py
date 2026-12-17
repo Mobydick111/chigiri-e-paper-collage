@@ -146,17 +146,24 @@ def trials(piece, cut, visible, box, reference, index, role, cfg, grade, stats,
 
 def atlas(root, output):
     """Numbered contact sheets, with positions in the registered crop's coordinates."""
+    from material_candidates import _checked_asset, index_sources
+    from source_workflow import read_json
+    from assembly_core import asset
+    run = read_json(root/'run.json')
+    ledger = run.get('material_sources') or asset(root/'sources.json')
+    index = index_sources(read_json(_checked_asset(ledger)), derive_texture=False)
+    return indexed_atlas(index, ledger, output)
+
+
+def indexed_atlas(index, ledger, output):
+    """Use the exact registered stock of this search, including on a replay."""
     from pathlib import Path
     from PIL import Image, ImageDraw
-    from material_candidates import _checked_asset, index_sources
-    from source_workflow import read_json, write_json
+    from source_workflow import write_json
     from assembly_core import asset
     out = Path(output).resolve()
     if out.exists() and any(out.iterdir()):
         raise ValueError('use a fresh folder for the material atlas')
-    run = read_json(root/'run.json')
-    ledger = run.get('material_sources') or asset(root/'sources.json')
-    index = index_sources(read_json(_checked_asset(ledger)), derive_texture=False)
     if not index:
         raise ValueError('register material sources before making an atlas')
     out.mkdir(parents=True, exist_ok=True)

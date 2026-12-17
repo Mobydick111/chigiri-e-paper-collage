@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills' / 'chigiri-e-paper-collage'/'scripts'))
-from current_fixture import CurrentRunFixture
+from current_fixture import reviewed_choice, CurrentRunFixture
 import joint_workflow as j
 import material_candidates as mc
 from material_framing import atlas, excluded, validate, visible_window
@@ -88,7 +88,7 @@ class AgentWorkflow(CurrentRunFixture, unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'agent_frame'):
             j.choose_materials(self.root,proposal,self.put('wrong.json',decision),self.base/'no-freeze')
         decision['pieces']['1']['agent_frame']=alternate['agent_frame']
-        result=j.choose_materials(self.root,proposal,self.put('choose.json',decision),self.base/'freeze')
+        result=reviewed_choice(self.root,proposal,self.put('choose.json',decision),self.base/'freeze')
         chosen=validate_selection(j.read(result['piece_plan']))
         self.assertEqual(chosen['1']['id'],alternate['candidate_id'])
         self.assertEqual(chosen['1']['role']['texture_class'],'quiet')

@@ -4,6 +4,7 @@ Every new run carries the full current contract, so tests start from a real
 `init` and a complete brief instead of stripping policy markers from the run.
 """
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -13,7 +14,8 @@ import copy
 import numpy as np
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills' / 'chigiri-e-paper-collage' / 'scripts'))
+SKILL = Path(os.environ.get('SKILL_UNDER_TEST', Path(__file__).resolve().parents[1] / 'skills/chigiri-e-paper-collage'))
+sys.path.insert(0, str(SKILL.resolve() / 'scripts'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import album_workflow as album
 import joint_workflow as j
@@ -42,6 +44,29 @@ ARTWORK_ORIGIN = (384, 256)
 
 
 USER_SUBJECT = 'A green pepper'
+
+
+def trial_reply(pending, *, revise=None):
+    """Synthetic critic for local fixture images only. Exercise the real review protocol."""
+    request = j.read(pending['request'])
+    reply = dict(request_sha256=pending['request_sha256'], independent=True,
+                 decision='REVISE' if revise else 'PASS', issues=revise or [],
+                 checks={k: dict(status='revise' if any(i['check']==k for i in revise or []) else 'pass',
+                                 observation=f'Fixture {k} at the two adjoining planes.')
+                         for k in request['checks']})
+    if 'prior_issues' in request:
+        reply['reassessment'] = [f'Compared fixture change {n}.' for n, _ in enumerate(request['prior_issues'])]
+    return reply
+
+
+def reviewed_choice(root, search, decisions, output):
+    pending = j.choose_materials(root, search, decisions, output)
+    if pending['status'] != 'AWAITING_TRIAL_REVIEW':
+        return pending
+    path = Path(pending['request']).with_name('fixture-reply.json')
+    j.write(path, trial_reply(pending))
+    j.review_trial(root, path, 'fixture-critic-' + pending['request_sha256'])
+    return j.choose_materials(root, search, decisions, output)
 
 
 # A complete current-contract brief: observation-first selection, one assigned

@@ -14,7 +14,7 @@ import joint_workflow as j
 from result_delivery import share_result
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_v16_workflow as fixtures
-from current_fixture import FINAL_CHECKS
+from current_fixture import reviewed_choice, FINAL_CHECKS
 
 
 class ResultDeliveryTests(unittest.TestCase):
@@ -77,7 +77,7 @@ class FailedAssemblyAvailabilityTests(fixtures.V16WorkflowTests):
 
     def test_failed_gate_keeps_exportable_actual_assembly(self):
         result = self.search()
-        selected = j.choose_materials(self.p, result['report'], self.decisions(result), self.base / 'chosen')
+        selected = reviewed_choice(self.p, result['report'], self.decisions(result), self.base / 'chosen')
         sentinel = b'{"existing_verified_best":"must survive"}'
         (self.p / 'delivery-manifest.json').write_bytes(sentinel)
         failed = {'status': 'FAIL', 'interior_gap_pixels': 1, 'shared_seam_gap_pixels': 1,

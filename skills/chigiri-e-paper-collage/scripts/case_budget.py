@@ -17,6 +17,7 @@ from source_workflow import read_json as read, write_json as write, sha256, now_
 
 DEFAULTS = dict(artwork_calls=4, guide_calls=2, trial_evidence_per_attempt=2,
                 material_searches=6, assemblies=3, diagnostic_assemblies=2)
+TRIAL_REPAIRS = 2
 HINT = ('Select the best existing result with select-best, preserve its real failed checks, and continue downstream. '
         'Do not ask the user to extend a workflow quota or restart the task budget.')
 
@@ -118,6 +119,26 @@ def _used(record, field, scope=None):
 def snapshot(run, scope=None):
     record = _read_context(_context(run))
     return {field: dict(used=_used(record, field, scope), limit=limit) for field, limit in record['limits'].items()}
+
+
+def trial_history(run):
+    return _read_context(_context(run)).get('trial_reviews', [])
+
+
+def trial_rejections(history):
+    return sum(row['decision'] == 'REVISE' for row in history)
+
+
+@contextlib.contextmanager
+def edit_trial_history(run):
+    """Grant one extra search per usable repair, once across all linked runs."""
+    with _locked(_context(run)) as record:
+        history = record.setdefault('trial_reviews', [])
+        before = trial_rejections(history)
+        yield history
+        if before < TRIAL_REPAIRS and trial_rejections(history) > before:
+            record['limits']['material_searches'] += 1
+        run['case_budget'] = record['limits'].copy()
 
 
 def _raise_exhausted(root, run, field):
