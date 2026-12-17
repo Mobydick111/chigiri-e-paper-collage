@@ -1,0 +1,28 @@
+{
+  "name": "accepted-paper-v2",
+  "calibration_size": [1054, 1492],
+  "supersample": 3,
+  "geometry": {"mask_threshold":127,"seed_erode_px":5,"narrow_min_distance_px":0.8,"narrow_distance_fraction":0.55,"reference_sigma_px":1.3,"max_movement_px":9,"vote_sigma_px":2.0,"hidden_collar_px":9,"asset_margin_px":4},
+  "edge": {
+    "noise_spacing_px":[1.05,0.4,5],
+    "noise_gain":[0.24,0.10,0.12],
+    "transition_base":0.42,
+    "transition_medium_gain":0.13,
+    "exposure_spacing_px":18,
+    "exposure_threshold":-0.04,
+    "exposure_gain":2.8,
+    "width_spacing_px":6,
+    "width_macro_spacing_px":20,
+    "width_base_px":0.75,
+    "width_variation_px":3.8,
+    "width_macro_gain":0.70,
+    "width_micro_gain":0.30,
+    "max_white_core_px":5.2,
+    "tear_spacing_px":14,
+    "tear_amplitude_px":0.85,
+    "family_width_multipliers":{"garden":0.85,"olive":0.85,"glass":0.75}
+  },
+  "paper_core": {"base_rgb":[237,235,230],"texture_scale":1.4,"luminance_weights":[0.2126,0.7152,0.0722],"luminance_gain":0.75,"chroma_gain":0.20,"sheet_offset_range":[-1.5,1.5]},
+  "shadow": {"padding_px":4,"cast_sigma_px":0.28,"offset_px":[0.35,0.55],"cast_strength":0.42,"contact_sigma_px":0.18,"contact_strength":0.14,"color_rgb":[67,63,53]},
+  "lab": {"quantiles":[0,1,3,7,15,25,40,50,60,75,85,93,97,99,100],"interior_erode_px":2,"min_core_pixels":20,"unique_knot_delta":0.01,"chroma_scale_clip":[0.45,1.65],"family_chroma_caps":{"stone":0.65}}
+}

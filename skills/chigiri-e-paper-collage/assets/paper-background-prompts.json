@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "instructions": "Generate one independent, quiet, nearly flat paper sheet per palette entry. Show paper fibers, subtle grain, mild ink absorption, and imperfect printed density. No objects, no lettering, no decorative patterns, no gradients that read as digital UI backgrounds.",
+  "backgrounds": [
+    {"id": "warm_white", "prompt_suffix": "warm off-white handmade paper"},
+    {"id": "near_black", "prompt_suffix": "near-black charcoal printed paper"},
+    {"id": "brick_red", "prompt_suffix": "muted brick-red printed paper"},
+    {"id": "ochre_orange", "prompt_suffix": "muted ochre-orange printed paper"},
+    {"id": "mustard_yellow", "prompt_suffix": "muted mustard-yellow printed paper"},
+    {"id": "moss_green", "prompt_suffix": "muted moss-green printed paper"},
+    {"id": "blue_gray", "prompt_suffix": "muted blue-gray printed paper"},
+    {"id": "indigo_gray", "prompt_suffix": "muted indigo-gray printed paper"},
+    {"id": "mauve_gray", "prompt_suffix": "muted mauve-gray printed paper"},
+    {"id": "umber_brown", "prompt_suffix": "muted umber-brown printed paper"}
+  ]
+}

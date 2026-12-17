@@ -1,0 +1,8 @@
+interface:
+  display_name: "Chigiri-e · Paper Collage"
+  short_description: "Turn everyday photos into traceable torn-paper art."
+  brand_color: "#7A5944"
+  default_prompt: "Use $chigiri-e-paper-collage album to turn my photos into a torn-paper collage and let me explore where each piece came from."
+
+policy:
+  allow_implicit_invocation: true

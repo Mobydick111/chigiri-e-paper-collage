@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9e7e0;color:#24352f;font:15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}header{position:sticky;top:0;padding:12px 20px;background:#fffefa;z-index:3;display:flex;flex-wrap:wrap;gap:12px;align-items:center;border-bottom:1px solid #ccc}button,select{font:inherit;padding:8px 12px;border:1px solid #aaa;border-radius:6px;background:white;color:inherit}select{max-width:100%}button,a,select{cursor:pointer}a{color:#355f53}main{padding:20px;overflow:auto}svg{display:block;width:100%;height:auto;background:#f7f5ef}body.zoom svg{width:2400px;max-width:none}.item{cursor:pointer}.item:focus-visible{outline:none;filter:drop-shadow(0 0 4px #222)}.dim{opacity:.06}.active .route{stroke-width:3}.source-card{transition:opacity .15s}#selection{margin:0;padding:10px 20px;background:#f7f5ef;line-height:1.6}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #426a76;outline-offset:2px}@media(max-width:700px){header{padding:10px;gap:8px}header span{font-size:12px}main{padding:8px}}
+</style>
+</head>
+<body>
+<header><strong>拼贴素材溯源</strong><label for="pick">区域</label><select id="pick">__OPTIONS__</select><button id="reset" type="button">显示全部</button><button id="zoom" type="button" aria-pressed="false">原尺寸 / 适应窗口</button><a download href="provenance.svg">下载 SVG</a><a download href="provenance-map.json">数据 JSON</a><a download href="编号对照表.csv">对照表 CSV</a><span>点击编号聚焦连线；双击空白或按 Esc 恢复全部。</span></header>
+<p id="selection" role="status" aria-live="polite">__SUMMARY__</p>
+<main aria-label="拼贴素材溯源图">__SVG__</main>
+<script>
+'use strict';
+const pick=document.querySelector('#pick');
+const summary=document.querySelector('#selection');
+const initialSummary=summary.textContent;
+function selectRegion(id){
+  const chosen=document.querySelector('.item[data-id="'+id+'"]');
+  document.querySelectorAll('.item').forEach(el=>{
+    const selected=!!id&&el.dataset.id===id;
+    el.classList.toggle('dim',!!id&&!selected);
+    el.classList.toggle('active',selected);
+    el.setAttribute('aria-pressed',String(selected));
+  });
+  document.querySelectorAll('.source-card').forEach(el=>el.classList.toggle('dim',!!chosen&&el.dataset.group!==chosen.dataset.group));
+  pick.value=id;
+  summary.textContent=chosen?chosen.getAttribute('aria-label'):initialSummary;
+}
+pick.addEventListener('change',()=>selectRegion(pick.value));
+document.querySelectorAll('.item').forEach(el=>{
+  el.addEventListener('click',()=>selectRegion(el.dataset.id));
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectRegion(el.dataset.id)}});
+});
+document.querySelector('#reset').addEventListener('click',()=>selectRegion(''));
+document.querySelector('main').addEventListener('dblclick',e=>{if(!e.target.closest('.item'))selectRegion('')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')selectRegion('')});
+document.querySelector('#zoom').addEventListener('click',e=>{const zoom=document.body.classList.toggle('zoom');e.currentTarget.setAttribute('aria-pressed',String(zoom))});
+</script>
+</body>
+</html>

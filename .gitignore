@@ -1,0 +1,33 @@
+# Local source photos and temporary runs.
+/output/
+/outputs/
+/work/
+/test-runs/
+/tmp/
+/local-archive/
+/dist/
+
+# Python and local environments.
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local credentials and operating system files.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+
+# Local runs and private learning history.
+openai-api.json
+**/learning/
+**/knowledge/history/
+**/knowledge/publications.jsonl
+**/knowledge/evidence/sha256/*.json*
+**/run.json
+**/generation-request.json
+**/source-return-*/

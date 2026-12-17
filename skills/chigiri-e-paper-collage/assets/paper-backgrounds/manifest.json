@@ -1,0 +1,157 @@
+{
+  "version": 2,
+  "total_colors": 10,
+  "source": "Generated support paper textures",
+  "backgrounds": [
+    {
+      "id": "warm_white",
+      "palette_hex": "#F1ECE2",
+      "role": "SUPPORT",
+      "path": "assets/paper-backgrounds/warm_white.png",
+      "prompt": "One independent, quiet, nearly flat paper sheet filling the entire frame; handmade warm off-white paper matching palette #F1ECE2. Visible natural paper fibers and very subtle grain, mild ink absorption, imperfect printed density, gentle analog variation. Flat even lighting and a uniform surface. No objects, no lettering, no decorative patterns, no borders, no folds, no shadows, no gradients that read as a digital UI background, no vignette.",
+      "seed": 1201,
+      "model": "gpt-image-2",
+      "status": "READY",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "PNG"
+    },
+    {
+      "id": "near_black",
+      "palette_hex": "#252321",
+      "role": "SUPPORT",
+      "path": "assets/paper-backgrounds/near_black.png",
+      "prompt": "One independent, quiet, nearly flat paper sheet filling the entire frame; handmade printed paper in the exact muted palette color near black (#252321). Visible natural paper fibers and subtle grain, mild ink absorption, imperfect printed density, gentle analog variation. Flat even lighting and a uniform surface. No objects, no lettering, no decorative patterns, no borders, no folds, no shadows, no gradients that read as a digital UI background, no vignette.",
+      "seed": 1202,
+      "model": "gpt-image-2",
+      "status": "READY",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "PNG"
+    },
+    {
+      "id": "brick_red",
+      "palette_hex": "#A94B45",
+      "role": "SUPPORT",
+      "path": "assets/paper-backgrounds/brick_red.png",
+      "prompt": "One independent, quiet, nearly flat paper sheet filling the entire frame; handmade printed paper in the exact muted palette color brick red (#A94B45). Visible natural paper fibers and subtle grain, mild ink absorption, imperfect printed density, gentle analog variation. Flat even lighting and a uniform surface. No objects, no lettering, no decorative patterns, no borders, no folds, no shadows, no gradients that read as a digital UI background, no vignette.",
+      "seed": 1203,
+      "model": "gpt-image-2",
+      "status": "READY",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "format": "PNG"
+    },
+    {
+      "id": "ochre_orange",
+      "palette_hex": "#B8753E",
+      "role": "SUPPORT",
+      "path": "assets/paper-backgrounds/ochre_orange.png",
+      "prompt": "One independent, quiet, nearly flat paper sheet filling the entire frame; handmade printed paper in the exact muted palette color ochre orange (#B8753E). Visible natural paper fibers and subtle grain, mild ink absorption, imperfect printed density, gentle analog variation. Flat even lighting and a uniform surface. No objects, no lettering, no decorative patterns, no borders, no folds, no shadows, no gradients that read as a digital UI background, no vignette.",
+      "seed": 1204,
+      "model": "gpt-image-2",
+      "status": "READY",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "PNG"
+    },
+    {
+      "id": "mustard_yellow",
+      "palette_hex": "#C7A43C",
+      "role": "SUPPORT",
+      "path": "assets/paper-backgrounds/mustard_yellow.png",
+      "prompt": "One independent, quiet, nearly flat paper sheet filling the entire frame; handmade printed paper in the exact muted palette color mustard yellow (#C7A43C). Visible natural paper fibers and subtle grain, mild ink absorption, imperfect printed density, gentle analog variation. Flat even lighting and a uniform surface. No objects, no lettering, no decorative patterns, no borders, no folds, no shadows, no gradients that read as a digital UI background, no vignette.",
+      "seed": 1205,
+      "model": "gpt-image-2",
+      "status": "READY",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "format": "PNG"
+    },
+    {
+      "id": "moss_green",
+      "palette_hex": "#68764A",
+      "role": "SUPPORT",
+      "path": "assets/paper-backgrounds/moss_green.png",
+      "prompt": "One independent, quiet, nearly flat paper sheet filling the entire frame; handmade printed paper in the exact muted palette color moss green (#68764A). Visible natural paper fibers and subtle grain, mild ink absorption, imperfect printed density, gentle analog variation. Flat even lighting and a uniform surface. No objects, no lettering, no decorative patterns, no borders, no folds, no shadows, no gradients that read as a digital UI background, no vignette.",
+      "seed": 1206,
+      "model": "gpt-image-2",
+      "status": "READY",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "format": "PNG"
+    },
+    {
+      "id": "blue_gray",
+      "palette_hex": "#657B86",
+      "role": "SUPPORT",
+      "path": "assets/paper-backgrounds/blue_gray.png",
+      "prompt": "One independent, quiet, nearly flat paper sheet filling the entire frame; handmade printed paper in the exact muted palette color blue gray (#657B86). Visible natural paper fibers and subtle grain, mild ink absorption, imperfect printed density, gentle analog variation. Flat even lighting and a uniform surface. No objects, no lettering, no decorative patterns, no borders, no folds, no shadows, no gradients that read as a digital UI background, no vignette.",
+      "seed": 1207,
+      "model": "gpt-image-2",
+      "status": "READY",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "PNG"
+    },
+    {
+      "id": "indigo_gray",
+      "palette_hex": "#4F6077",
+      "role": "SUPPORT",
+      "path": "assets/paper-backgrounds/indigo_gray.png",
+      "prompt": "One independent, quiet, nearly flat paper sheet filling the entire frame; handmade printed paper in the exact muted palette color indigo gray (#4F6077). Visible natural paper fibers and subtle grain, mild ink absorption, imperfect printed density, gentle analog variation. Flat even lighting and a uniform surface. No objects, no lettering, no decorative patterns, no borders, no folds, no shadows, no gradients that read as a digital UI background, no vignette.",
+      "seed": 1208,
+      "model": "gpt-image-2",
+      "status": "READY",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "format": "PNG"
+    },
+    {
+      "id": "mauve_gray",
+      "palette_hex": "#866A76",
+      "role": "SUPPORT",
+      "path": "assets/paper-backgrounds/mauve_gray.png",
+      "prompt": "One independent, quiet, nearly flat paper sheet filling the entire frame; handmade printed paper in the exact muted palette color mauve gray (#866A76). Visible natural paper fibers and subtle grain, mild ink absorption, imperfect printed density, gentle analog variation. Flat even lighting and a uniform surface. No objects, no lettering, no decorative patterns, no borders, no folds, no shadows, no gradients that read as a digital UI background, no vignette.",
+      "seed": 1209,
+      "model": "gpt-image-2",
+      "status": "READY",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "PNG"
+    },
+    {
+      "id": "umber_brown",
+      "palette_hex": "#765846",
+      "role": "SUPPORT",
+      "path": "assets/paper-backgrounds/umber_brown.png",
+      "prompt": "One independent, quiet, nearly flat paper sheet filling the entire frame; handmade printed paper in the exact muted palette color umber brown (#765846). Visible natural paper fibers and subtle grain, mild ink absorption, imperfect printed density, gentle analog variation. Flat even lighting and a uniform surface. No objects, no lettering, no decorative patterns, no borders, no folds, no shadows, no gradients that read as a digital UI background, no vignette.",
+      "seed": 1210,
+      "model": "gpt-image-2",
+      "status": "READY",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "PNG"
+    }
+  ]
+}

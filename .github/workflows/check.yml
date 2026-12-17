@@ -1,0 +1,39 @@
+name: Release checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      SKILL: skills/chigiri-e-paper-collage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install runtime
+        run: |
+          python -m pip install -r "$SKILL/requirements.txt"
+          python "$SKILL/scripts/check_environment.py"
+      - name: Require Chrome
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            test -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          else
+            command -v google-chrome
+          fi
+      - name: Test checkout and exported skill
+        run: |
+          python -m unittest discover -s tests
+          python tools/export_skill.py
+          SKILL_UNDER_TEST="$PWD/dist/chigiri-e-paper-collage" python -m unittest discover -s tests -p test_distribution.py

@@ -1,0 +1,7 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>拼贴图层与素材</title>
+<style>body{margin:0;background:#e7e3db;color:#30342e;font:14px system-ui}header{padding:16px 24px;background:#f7f4ec;display:flex;align-items:center;gap:20px;flex-wrap:wrap}h1{font-size:18px;margin:0}button,select{padding:7px 12px;border:1px solid #beb9ad;background:#fffdf6;border-radius:5px;color:inherit}main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;padding:20px}canvas{max-width:100%;height:auto;background:#f3f0e8}#stage{max-height:82vh;overflow:auto;text-align:center}aside{background:#f7f4ec;padding:16px;overflow-wrap:anywhere}#source{margin-top:14px}#status{font-size:12px;color:#65705b}@media(max-width:800px){main{grid-template-columns:1fr}}</style>
+<header><h1>拼贴图层与素材</h1><label>拆层 <input id="explode" type="range" min="0" max="1" step=".01" value="0"></label><select id="select"><option value="">全部纸片</option></select><button id="reset">复位</button><button id="sizing">原始尺寸</button><span id="status">加载图层…</span></header>
+<main><div id="stage"><canvas id="canvas"></canvas></div><aside><strong id="name">点击纸片，查看素材来源</strong><p id="detail">使用成品的独立纸片与投影图层，可拆开查看叠压关系。</p><canvas id="source"></canvas></aside></main>
+<script>const DATA=/*__DATA__*/;
+/*__SCRIPT__*/
+</script></html>

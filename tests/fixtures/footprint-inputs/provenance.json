@@ -1,0 +1,31 @@
+{
+  "source": "Recorded boundary, rotation and validity regression fixtures",
+  "scope": "Exact saved failure inputs only; no OpenCV output used as a golden answer.",
+  "cases": {
+    "boundary": {
+      "test": "test_nearest_rounding_ties_and_clipped_photo_boundaries_are_exact",
+      "files": {
+        "cut.npy": "05d521ebfb89cf3aac8b58c220d85df668cb45e3d8fd279e6d59f6a72fdc0237",
+        "input.json": "3e80cd74728115527db3e18e80c6cd97e02436a61050dac7371e7cf5eb38ebc0",
+        "affine.npy": "86fc7fe789ac2a07367cef77c3d836b1e300cfa3eaac82d4fa308c70cdba8ccf"
+      }
+    },
+    "rotation": {
+      "test": "test_random_rotation_scale_cut_holes_and_inventory_resize_are_exact",
+      "files": {
+        "cut.npy": "41d3a1e47a70a3463ca4640a15a3effa4831a62fe49292b4d93a9a75d804edb3",
+        "input.json": "4899cef31acca89487bdf427a69d43b14436c389b3c7405ddafb68842c06ba2d",
+        "affine.npy": "ae8dd6185c6948abdcf6d9117bf7f5d51871c1c725ad72b4c9f75ed1f1905b6d"
+      }
+    },
+    "validity": {
+      "test": "test_validity_and_unavailable_rejections_remain_exact",
+      "files": {
+        "cut.npy": "01cd1b1da1f65005e3417adb52ff80bb949b6669c6611f935323f9ed7962ea38",
+        "valid.npy": "cf69527ef5635ebbeb8dbf37f89264c5145d9d34aed42ec61c8eb69282aa2ce9",
+        "input.json": "9204f575f987abf1edcb04688a81f9e4b962e173379e26b3f627b515221f0d2a",
+        "affine.npy": "2d01149b74b77c62fefc886426ca820fac5c9c055e8eed4b6681c61f254bdcda"
+      }
+    }
+  }
+}

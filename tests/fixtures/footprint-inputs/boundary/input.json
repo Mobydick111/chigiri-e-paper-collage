@@ -1,0 +1,30 @@
+{
+  "test": "test_nearest_rounding_ties_and_clipped_photo_boundaries_are_exact",
+  "source_size": [
+    130,
+    120
+  ],
+  "source_record": {
+    "original_sha256": "same-original",
+    "physical_sheet_id": "same-sheet",
+    "inventory_size": [
+      317,
+      211
+    ],
+    "source_bbox": [
+      0,
+      0,
+      1,
+      1
+    ]
+  },
+  "original_raw_size": [
+    130,
+    120
+  ],
+  "unavailable_xyxy": [],
+  "sampling": "bicubic-v1",
+  "valid_file": null,
+  "cut_sha256": "05d521ebfb89cf3aac8b58c220d85df668cb45e3d8fd279e6d59f6a72fdc0237",
+  "affine_sha256": "86fc7fe789ac2a07367cef77c3d836b1e300cfa3eaac82d4fa308c70cdba8ccf"
+}

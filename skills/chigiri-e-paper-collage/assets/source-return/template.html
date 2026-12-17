@@ -1,0 +1,1766 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>纸片归位查看器</title>
+<style>
+:root{--ink:#313c38;--green:#456353;--muted:#7c867d;--line:#d8dfd3;--bg:#f5f6f0;--gold:#d4ad54;--well:#273b34}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #92ab87;outline-offset:3px}
+button:disabled,input:disabled{opacity:.4;cursor:wait}
+header{flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:14px 22px 10px}
+h1{font-size:24px;font-weight:500;letter-spacing:1px;margin:0;line-height:1.25}
+.lede{color:var(--muted);font-size:12px;margin:4px 0 0;max-width:720px}
+.header-actions,.history-controls,.source-print-controls{display:flex;align-items:center;gap:6px}
+.header-actions,.history-controls,.source-print-controls{flex:none}
+.header-actions{gap:12px}
+.history-controls button,.source-print-controls button,.source-print-settings button{border:1px solid var(--line);border-radius:20px;padding:5px 11px;background:transparent;color:var(--green);font-size:11px;white-space:nowrap}
+.history-controls button:not(:disabled):hover,.source-print-controls button:not(:disabled):hover,.source-print-settings button:hover{background:#e6ece0}
+.history-controls button:disabled,.source-print-controls button:disabled{cursor:default}
+.source-print-controls [aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.source-print-controls [aria-pressed=true]:not(:disabled):hover{background:#365244}
+.source-print-settings{inset:64px 18px auto auto;margin:0;width:min(320px,calc(100vw - 36px));max-height:calc(100dvh - 82px);overflow:auto;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbfcf7;color:var(--ink);box-shadow:0 8px 30px #122d2526}
+.source-print-settings h2{font-size:14px;margin:0 0 10px}
+.source-print-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px}
+.source-print-fields label{display:grid;gap:3px;min-width:0;font-size:12px}
+.source-print-fields input{width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink);padding:4px 6px;font-variant-numeric:tabular-nums}
+.source-print-settings .adjust-control{margin-top:10px;font-size:12px}
+.source-print-footer{margin-top:7px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.source-print-footer span{color:var(--muted);font-size:11px}
+.workbench{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 0;border-top:1px solid var(--line)}
+.workbench.editing{grid-template-columns:minmax(0,1fr) min(48vw,660px)}
+.workspace{min-width:0;min-height:0;display:flex;flex-direction:column}
+.editing .controls{display:none}
+.stage{flex:1;min-height:0;position:relative}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#scene:focus-visible{outline:2px solid #92ab87;outline-offset:-2px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;background:#edf0e7;color:var(--green);font-size:13px}
+.loading.done{display:none}
+#loupe{position:absolute;pointer-events:none;width:180px;height:180px;border-radius:12px;border:1px solid var(--line);background:var(--bg);box-shadow:0 10px 40px #122d2533;display:none}
+.controls{flex:none;position:relative;border-top:1px solid var(--line);padding:9px 22px 11px;background:#f5f6f0f2}
+.control-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.status{font-size:12px;display:flex;gap:8px;align-items:center;color:var(--green);min-width:0}
+.status:before{content:"";flex:none;height:6px;width:6px;background:#71906b;border-radius:50%}
+.buttons{display:flex;gap:6px;flex:none}
+.buttons button{border:1px solid var(--line);background:transparent;border-radius:30px;padding:4px 13px;color:var(--green);font-size:11px}
+.buttons button:hover{background:#e6ece0}
+.buttons .primary{background:var(--green);border-color:var(--green);color:#fff}
+.range-row{display:flex;gap:16px;align-items:center;margin-top:4px}
+.range-row output{min-width:40px;font-variant-numeric:tabular-nums;text-align:right;color:var(--green);font-size:12px}
+input[type=range]{width:100%;appearance:none;-webkit-appearance:none;height:4px;border-radius:20px;background:var(--line);margin:8px 0;cursor:ew-resize}
+input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--green);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--green)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--green);border:3px solid var(--bg)}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:10px}
+.drawer{min-width:0;min-height:0;position:relative;z-index:1;display:flex;flex-direction:column;background:#fbfcf7;border-left:1px solid var(--line);animation:drawer-in .24s cubic-bezier(.215,.61,.355,1)}
+.drawer[hidden]{display:none}
+@keyframes drawer-in{from{transform:translateX(100%)}}
+.drawer-head,.detail-footer{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;gap:8px}
+.drawer-head{border-bottom:1px solid var(--line)}
+.drawer-head h2{font-size:16px;font-weight:500;margin:0}
+.drawer-head .close-button{border:0;background:transparent;color:var(--muted);font-size:23px;line-height:1;width:28px;height:28px}
+.drawer-tabs{display:flex;flex:none;gap:20px;padding:0 16px;border-bottom:1px solid var(--line)}
+.drawer-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);padding:9px 4px 7px}
+.drawer-tabs [aria-selected=true]{border-bottom-color:var(--green);color:var(--green);font-weight:600}
+.detail-body[hidden]{display:none}
+.appearance-controls{display:grid;gap:18px;padding:5px 0 14px}
+.appearance-controls fieldset{display:grid;gap:11px;min-width:0;margin:0;border:0;padding:0}
+.appearance-controls legend{padding:0 0 8px;color:var(--green);font-size:12px;font-weight:600}
+.appearance-controls fieldset+fieldset{border-top:1px solid var(--line)}
+.appearance-controls fieldset+fieldset legend{padding-right:10px}
+.adjust-control{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px}
+.adjust-control output{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.adjust-control input{grid-column:1 / -1}
+.appearance-actions{display:flex;align-items:center;gap:10px}
+.detail-body{min-height:0;flex:1;display:flex;flex-direction:column;gap:10px;padding:12px 16px;overflow:auto}
+.storage-status{color:var(--muted);font-size:11px}
+.storage-status:not(:empty){margin-left:8px}
+.source-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.source-head h3{display:inline;font-size:12px;font-weight:500;margin:0}
+.source-head p{font-size:11px;color:var(--muted);margin:0}
+.source-workspace{position:relative;flex:1;min-height:150px;background:#ebeee6;border-radius:8px;overflow:hidden}
+#source-detail{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}
+#source-detail:focus-visible{outline:2px solid #92ab87;outline-offset:-3px}
+.detail-footer{flex:none;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.detail-footer button,.source-head button,.appearance-actions button{border:1px solid var(--line);border-radius:20px;padding:5px 11px;background:transparent;color:var(--green);font-size:11px}
+.drawer button:not(:disabled):hover{background:#e6ece0}
+.drawer button:disabled{cursor:default}
+@media (max-width:740px){
+ header{gap:8px;padding:9px 14px}
+ .header-actions{flex-direction:column;align-items:flex-end;gap:5px}
+ .source-print-settings{inset:78px 12px auto auto;max-height:calc(100dvh - 90px)}
+ .workbench.editing{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(95px,32%) minmax(0,1fr)}
+ .drawer{border-left:0;border-top:1px solid var(--line);animation-name:drawer-up}
+ .drawer-head,.detail-footer{padding:5px 12px}
+ .detail-body{padding:6px 12px;gap:5px}
+ .drawer-tabs{padding:0 12px}
+ .appearance-controls{gap:6px;padding:2px 0 4px}
+ .appearance-controls fieldset{gap:2px}
+ .appearance-controls legend{padding-bottom:5px}
+ .adjust-control{row-gap:2px}
+ .adjust-control input[type=range]{margin:6px 0}
+ .source-head p{flex-basis:100%}
+}
+@keyframes drawer-up{from{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){.drawer{animation:none}}
+.grade-reference{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.5}
+</style>
+<style>/*__PAPER_CSS__*/</style>
+</head>
+<body>
+<header>
+ <div><h1 id="title"></h1><p class="lede" id="lede"></p></div>
+ <div class="header-actions">
+  <div class="history-controls" role="group" aria-label="编辑历史">
+   <button id="undo-sample" title="撤销（⌘/Ctrl+Z）" aria-keyshortcuts="Meta+Z Control+Z" disabled>撤销</button>
+   <button id="redo-sample" title="重做（⌘/Ctrl+Shift+Z）" aria-keyshortcuts="Meta+Shift+Z Control+Shift+Z Control+Y" disabled>重做</button>
+   <button id="export" disabled>导出</button>
+  </div>
+ </div>
+ <section id="source-print-settings" class="source-print-settings" popover aria-labelledby="source-print-title">
+  <h2 id="source-print-title">拼贴 CMYK 网点</h2>
+  <div class="source-print-fields">
+   <label>网线频率（LPI）<input id="source-print-frequency" type="number" min="10" max="150" step="1"></label>
+   <label>输出 DPI<input id="source-print-dpi" type="number" min="72" max="1200" step="1"></label>
+   <label>网角偏移（°）<input id="source-print-angle" type="number" min="-90" max="90" step="1"></label>
+   <label>网点运算长边（px）<input id="source-print-size" type="number" min="400" max="2400" step="1"></label>
+   <label>伽马<input id="source-print-gamma" type="number" min="0.2" max="3" step="0.05"></label>
+   <label>白点（%）<input id="source-print-white" type="number" min="0" max="99" step="1"></label>
+   <label>黑点（%）<input id="source-print-black" type="number" min="1" max="100" step="1"></label>
+  </div>
+  <p id="source-print-pitch" class="storage-status"></p>
+  <label class="adjust-control">效果强度<output for="source-print-mix" id="source-print-mix-value"></output><input id="source-print-mix" type="range" min="0" max="100" step="1"></label>
+  <div class="source-print-footer"><button id="source-print-reset" type="button">恢复默认</button><span id="source-print-status" role="status"></span></div>
+ </section>
+</header>
+<main class="workbench">
+<div class="workspace">
+<section class="stage" aria-label="拼贴与素材原图对应动画">
+ <div class="stage-frames"><div class="paper-frame"></div><div class="source-frame" role="group" aria-label="素材原图"><div class="source-board"></div></div></div>
+ <canvas id="scene" tabindex="0" aria-label="拼贴和素材原图。点击纸片或按回车打开查看器。"></canvas>
+ <canvas id="loupe" width="360" height="360" aria-hidden="true"></canvas>
+ <div id="loading" class="loading" role="status">正在核对每片纸的来处…</div>
+</section>
+
+<section class="controls" aria-label="拼贴控制">
+ <button id="play" aria-label="拼回" title="拼回" disabled><span class="button-paper" aria-hidden="true"><span class="button-sheet"><canvas id="printed-button"></canvas></span></span></button>
+ <div class="progress-print"><canvas id="printed-track" aria-hidden="true"></canvas><input type="range" id="progress" min="0" max="1000" step="1" value="0" aria-label="拼贴完成度" disabled></div>
+ <output id="status" for="progress" aria-label="已拼成纸片数"></output>
+  <div class="source-print-controls" role="group" aria-label="全局印刷效果">
+   <button id="source-print-toggle" aria-pressed="false" aria-label="CMYK 网点" disabled><span class="switch-thumb" aria-hidden="true"></span></button>
+   <button id="source-print-options" popovertarget="source-print-settings" aria-label="调整拼贴网点参数" title="网点参数" disabled>网点</button>
+  </div>
+</section>
+</div>
+<aside id="detail" class="drawer" aria-labelledby="detail-title" hidden>
+ <div class="drawer-head"><h2 id="detail-title" class="sr-only">裁片编辑</h2>
+ <div class="drawer-tabs" role="tablist" aria-label="裁片编辑">
+  <button id="sample-tab" role="tab" aria-controls="sample-panel" aria-selected="true">取样</button>
+  <button id="appearance-tab" role="tab" aria-controls="appearance-panel" aria-selected="false" tabindex="-1">调色</button>
+  <button id="edge-tab" role="tab" aria-controls="edge-panel" aria-selected="false" tabindex="-1">纸边</button>
+ </div>
+ <button id="close" class="close-button" aria-label="关闭查看器">×</button></div>
+ <div id="sample-panel" class="detail-body" role="tabpanel" aria-labelledby="sample-tab">
+  <div class="source-head">
+   <div class="sr-only"><h3 id="source-heading">素材原图 · 原始取样</h3><span id="storage-status" class="storage-status" role="status"></span></div>
+   <button id="zoom-sample" aria-pressed="false">
+    <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+     <circle cx="6.5" cy="6.5" r="5"/>
+     <path d="m10.1 10.1 4 4 M4.5 6.5h4"/>
+     <path class="zoom-plus" d="M6.5 4.5v4"/>
+    </svg>
+    <span class="zoom-label">放大</span>
+   </button>
+   <p id="gesture-help">拖动取样框移动，拖四角缩放，拖角点外侧旋转</p>
+  </div>
+  <div class="source-workspace"><canvas id="source-detail" tabindex="0" aria-labelledby="source-heading" aria-describedby="gesture-help"></canvas></div>
+ </div>
+ <div id="appearance-panel" class="detail-body" role="tabpanel" aria-labelledby="appearance-tab" hidden>
+  <div class="appearance-controls">
+   <p id="grade-reference" class="grade-reference"></p>
+   <fieldset id="color-controls"><legend>调色</legend></fieldset>
+  </div>
+ </div>
+ <div id="edge-panel" class="detail-body" role="tabpanel" aria-labelledby="edge-tab" hidden>
+  <div class="appearance-controls"><fieldset id="paper-controls"><legend>纸边</legend></fieldset></div>
+ </div>
+ <div class="appearance-actions" hidden><button id="reset-appearance" disabled>恢复本片外观</button><span id="appearance-storage-status" class="storage-status" role="status"></span></div>
+ <div class="detail-footer"><button id="prev">← 上一片</button><span id="detail-count"></span><button id="next">下一片 →</button></div>
+</aside>
+</main>
+<script type="text/plain" id="third-party-notices">/*__PAPER_NOTICES__*/</script>
+<script>/*__PAPER_RUNTIME__*/</script>
+<script>
+'use strict';
+
+const DATA=/*__SOURCE_RETURN_DATA__*/null;
+const TEXT=/*__SOURCE_RETURN_TEXT__*/null;
+// Keep the image embedded for offline use, but give CSS a short document-local URL.
+// Large data URLs can exceed the browser's size limit for custom properties.
+for(const path of DATA.cssImages){
+ const property='--paper-asset-'+path.slice(7).replaceAll('.','-');
+ const dataUrl=DATA.images[path], comma=dataUrl.indexOf(',');
+ const mime=dataUrl.slice(5,dataUrl.indexOf(';'));
+ const binary=atob(dataUrl.slice(comma+1)), bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+ document.documentElement.style.setProperty(property,'url("'+url+'")');
+}
+// ---- fixed copy slots: plain text only; counts come from the data ----
+document.title=TEXT.title+' · 揭纸飞行';
+const title=document.getElementById('title');
+title.setAttribute('aria-label',TEXT.title);
+document.documentElement.style.setProperty('--art-ratio',DATA.canvas[0]/DATA.canvas[1]);
+for(const asset of DATA.titleGlyphs){
+ const glyph=document.createElement('span');
+ if(asset.lang)glyph.lang=asset.lang;
+ glyph.style.setProperty('--glyph-ratio',asset.width/asset.height);
+ if(asset.image)glyph.style.backgroundImage='url("'+DATA.images[asset.image]+'")';
+ glyph.textContent=asset.text;
+ title.append(glyph);
+}
+document.getElementById('lede').textContent=TEXT.lede;
+const pieces=DATA.pieces,sources=DATA.sources,CW=DATA.canvas[0],CH=DATA.canvas[1];
+const {scale:paperScale,translation:[paperX,paperY]}=DATA.placement;
+pieces.forEach((p,i)=>{
+ p.index=i;
+ p.artCenter=[paperX+(p.xy[0]+p.size[0]/2)*paperScale,paperY+(p.xy[1]+p.size[1]/2)*paperScale];
+ p.motionBand=Math.floor(p.artCenter[1]/(CH/8));
+});
+const ordered=pieces.map((p,i)=>i).sort((a,b)=>Number(pieces[a].id)-Number(pieces[b].id)||pieces[a].id.localeCompare(pieces[b].id));
+ordered.forEach((i,rank)=>pieces[i].rank=rank);
+const firstBand=Math.min(...pieces.map(p=>p.motionBand)),lastBand=Math.max(...pieces.map(p=>p.motionBand));
+sources.forEach((s,i)=>s.members=pieces.filter(p=>p.source===i));
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),slider=document.getElementById('progress');
+const stage=canvas.parentElement;
+const loupe=document.getElementById('loupe'),lctx=loupe.getContext('2d');
+const drawer=document.getElementById('detail'),workbench=document.querySelector('.workbench');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)'),narrowLayout=matchMedia('(max-width:740px)');
+const clamp=t=>Math.max(0,Math.min(1,t)),smooth=t=>{t=clamp(t);return t*t*(3-2*t);},lerp=(a,b,t)=>a+(b-a)*t;
+let W=0,H=0,DPR=1,L=null,progress=0,ready=false,raf=0,animation=null,poses=[],hover=-1,detailIndex=0,pointer=null;
+let overviewArt=null,shownScene=null,sceneMotion=null;
+const identity=[1,0,0,0],edits=new Set(),appearanceEdits=new Set();
+const inkBuffer=document.createElement('canvas');
+const inkCtx=inkBuffer.getContext('2d',{willReadFrequently:true});
+const gradeTables=[];
+const gradeAxis=Array.from({length:256},(_,value)=>{
+ const step=256/(DATA.gradeGrid-1),index=Math.floor(value/step);
+ return {index,mix:(value-index*step)/Math.min(step,255-index*step)};
+});
+function applySampleGrade(pixels,grade){
+ const table=gradeTables[grade]??(gradeTables[grade]=Uint8Array.from(atob(DATA.grades[grade]),byte=>byte.charCodeAt(0)));
+ const greenStride=DATA.gradeGrid*3,redStride=DATA.gradeGrid*greenStride;
+ for(let offset=0;offset<pixels.length;offset+=4){
+  if(!pixels[offset+3])continue;
+  const red=gradeAxis[pixels[offset]],green=gradeAxis[pixels[offset+1]],blue=gradeAxis[pixels[offset+2]];
+  const corner=red.index*redStride+green.index*greenStride+blue.index*3;
+  for(let channel=0;channel<3;channel++){
+   const start=corner+channel,top=start+greenStride,far=start+redStride,farTop=far+greenStride;
+   const nearValue=lerp(lerp(table[start],table[start+3],blue.mix),lerp(table[top],table[top+3],blue.mix),green.mix);
+   const farValue=lerp(lerp(table[far],table[far+3],blue.mix),lerp(table[farTop],table[farTop+3],blue.mix),green.mix);
+   pixels[offset+channel]=lerp(nearValue,farValue,red.mix);
+  }
+ }
+}
+function mapPoint(matrix,[x,y]){
+ return [matrix[0]*x+matrix[1]*y+matrix[2],matrix[3]*x+matrix[4]*y+matrix[5]];
+}
+function canvasAffine([ax,bx,cx,ay,by,cy]){return [ax,ay,bx,by,cx,cy];}
+function multiplySimilarity([cosine,sine,x,y],[otherCos,otherSin,otherX,otherY]){
+ return [cosine*otherCos-sine*otherSin,sine*otherCos+cosine*otherSin,
+  cosine*otherX-sine*otherY+x,sine*otherX+cosine*otherY+y];
+}
+function around([x,y],scale,angle){
+ const cosine=scale*Math.cos(angle),sine=scale*Math.sin(angle);
+ return [cosine,sine,x-cosine*x+sine*y,y-sine*x-cosine*y];
+}
+function frameCorners(piece){
+ const [left,top,right,bottom]=piece.artBox,[x,y]=piece.xy;
+ return [[left-x,top-y],[right-x,top-y],[right-x,bottom-y],[left-x,bottom-y]];
+}
+function mapping(piece,adjustment){
+ const [cosine,sine,x,y]=adjustment,[ax,bx,cx,ay,by,cy]=piece.affine;
+ const matrix=[cosine*ax-sine*ay,cosine*bx-sine*by,cosine*cx-sine*cy+x,
+  sine*ax+cosine*ay,sine*bx+cosine*by,sine*cx+cosine*cy+y];
+ const center=mapPoint(matrix,[piece.size[0]/2,piece.size[1]/2]);
+ const corners=frameCorners(piece).map(point=>mapPoint(matrix,point));
+ const hull=piece.cutHull.map(point=>mapPoint(matrix,point));
+ const bounds=[Infinity,Infinity,-Infinity,-Infinity];
+ for(const [px,py] of hull){
+  bounds[0]=Math.min(bounds[0],px);bounds[1]=Math.min(bounds[1],py);
+  bounds[2]=Math.max(bounds[2],px);bounds[3]=Math.max(bounds[3],py);
+ }
+ const padX=(Math.abs(matrix[0])+Math.abs(matrix[1]))/2;
+ const padY=(Math.abs(matrix[3])+Math.abs(matrix[4]))/2;
+ return {matrix,center,corners,bounds:[bounds[0]-padX,bounds[1]-padY,bounds[2]+padX,bounds[3]+padY]};
+}
+function fitsSource(piece,state){
+ const [left,top,right,bottom]=state.bounds,[width,height]=sources[piece.source].size;
+ return left>=-1e-6&&top>=-1e-6&&right<=width+1e-6&&bottom<=height+1e-6;
+}
+function useAdjustment(piece,adjustment,state=mapping(piece,adjustment)){
+ const before=piece.sample;
+ const changed=adjustment.some((value,index)=>Math.abs(value-identity[index])>1e-8);
+ piece.adjustment=changed?adjustment:identity;
+ piece.sample=changed?state:piece.original;
+ piece.rawSample=null;
+ piece.mappedPixels=null;
+ if(changed)edits.add(piece);else edits.delete(piece);
+ if(ready&&collagePrintEnabled&&piece.sample!==before)queueCollagePrint();
+}
+function drawMappedPhoto(target,piece,photo){
+ const [width,height]=sources[piece.source].size;
+ target.setTransform(new DOMMatrix(canvasAffine(piece.sample.matrix)).inverse());
+ target.drawImage(photo,0,0,width,height);
+ target.resetTransform();
+}
+function rawTexture(piece){
+ if(!edits.has(piece))return piece.rawImg;
+ if(!piece.rawSample){
+  const surface=document.createElement('canvas');
+  [surface.width,surface.height]=piece.size;
+  const target=surface.getContext('2d');
+  drawMappedPhoto(target,piece,sources[piece.source].img);
+  target.globalCompositeOperation='destination-in';
+  target.drawImage(piece.rawImg,0,0);
+  piece.rawSample=surface;
+ }
+ return piece.rawSample;
+}
+function axisWeights(nodes,value){
+ const high=nodes.findIndex(node=>node>=value);
+ if(high<0)return [nodes.length-1,nodes.length-1,0];
+ if(high===0)return [0,0,0];
+ if(nodes[high]===value)return [high,high,0];
+ const low=high-1;
+ return [low,high,(value-nodes[low])/(nodes[high]-nodes[low])];
+}
+function edgeMasks(piece){
+ const roughness=piece.look.roughness/100,white=piece.look.white/100;
+ if(piece.edgeMasks?.roughness===roughness&&piece.edgeMasks.white===white)return piece.edgeMasks;
+ const {roughness:roughNodes,white:whiteNodes,count}=piece.appearance;
+ const raw=piece.edgeBytes,pixels=piece.size[0]*piece.size[1];
+ const paper=raw.slice(0,pixels),ink=raw.slice(pixels,pixels*2);
+ const indexes=new DataView(raw.buffer,pixels*2,count*4);
+ const start=pixels*2+count*4,inkStart=start+count*roughNodes.length;
+ const [r0,r1,rt]=axisWeights(roughNodes,roughness),[w0,w1,wt]=axisWeights(whiteNodes,white);
+ const first=r0*whiteNodes.length,second=r1*whiteNodes.length;
+ for(let i=0;i<count;i++){
+  const offset=indexes.getUint32(i*4,true);
+  const paperLow=raw[start+r0*count+i],paperHigh=raw[start+r1*count+i];
+  const mixed=Math.round(lerp(paperLow,paperHigh,rt));
+  // Keep the nearest guarded silhouette while interpolating edge coverage.
+  const a=(rt<.5?paperLow:paperHigh)>127?Math.max(128,mixed):Math.min(127,mixed);
+  const left=lerp(raw[inkStart+(first+w0)*count+i],raw[inkStart+(first+w1)*count+i],wt);
+  const right=lerp(raw[inkStart+(second+w0)*count+i],raw[inkStart+(second+w1)*count+i],wt);
+  paper[offset]=a;
+  ink[offset]=white===0?a:Math.round(Math.min(a,lerp(left,right,rt)));
+ }
+ return piece.edgeMasks={roughness,white,paper,ink};
+}
+function originalTextures(piece){
+ if(!piece.textures){
+  const [width,height]=piece.size;
+  inkBuffer.width=width;inkBuffer.height=height*3;
+  inkCtx.drawImage(piece.textureImg,0,0);
+  piece.textures=inkCtx.getImageData(0,0,width,height*3).data;
+ }
+ return piece.textures;
+}
+function readMappedPhoto(piece,photo){
+ [inkBuffer.width,inkBuffer.height]=piece.size;
+ drawMappedPhoto(inkCtx,piece,photo);
+ return inkCtx.getImageData(0,0,...piece.size).data;
+}
+function mappedPixels(piece){
+ if(!edits.has(piece))return originalTextures(piece);
+ if(piece.mappedPixels?.mapping!==piece.sample){
+  piece.mappedPixels={mapping:piece.sample,pixels:readMappedPhoto(piece,sources[piece.source].img)};
+ }
+ return piece.mappedPixels.pixels;
+}
+function inkColorMatrix({hue,saturation,brightness,contrast}){
+ const angle=hue*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+ const hueMatrix=[
+  .213+.787*c-.213*s,.715-.715*c-.715*s,.072-.072*c+.928*s,
+  .213-.213*c+.143*s,.715+.285*c+.140*s,.072-.072*c-.283*s,
+  .213-.213*c-.787*s,.715-.715*c+.715*s,.072+.928*c+.072*s,
+ ];
+ const boost=1+saturation/100,contrastScale=1+contrast/100;
+ const weights=[.213,.715,.072];
+ return {gain:hueMatrix.map((value,i)=>(value*boost+weights[i%3]*(1-boost))*contrastScale),
+  offset:127.5*(1-contrastScale)+brightness*2.55};
+}
+function artworkTexture(piece){
+ if(!edits.has(piece)&&!appearanceEdits.has(piece))return piece.pieceImg;
+ if(piece.artSampleMapping===piece.sample&&piece.artSampleLook===piece.look)return piece.artSample;
+ if(!piece.artSample){
+  piece.artSample=document.createElement('canvas');
+  [piece.artSample.width,piece.artSample.height]=piece.size;
+  piece.artPixels=piece.artSample.getContext('2d').createImageData(...piece.size);
+ }
+ const textures=originalTextures(piece),raw=mappedPixels(piece),output=piece.artPixels.data;
+ const length=output.length,strength=piece.look.strength/100,mapped=edits.has(piece);
+ let graded=textures,gradeOffset=length,mix=strength;
+ if(mapped){
+  graded=raw;gradeOffset=0;mix=strength;
+  if(piece.grade!==null&&strength>0){
+   if(!piece.mappedPixels.graded){
+    piece.mappedPixels.graded=raw.slice();
+    applySampleGrade(piece.mappedPixels.graded,piece.grade);
+   }
+   graded=piece.mappedPixels.graded;
+  }
+ }
+ const {gain,offset}=inkColorMatrix(piece.look),{paper,ink}=edgeMasks(piece);
+ const stockOffset=length*2,limit=value=>Math.max(0,Math.min(255,value));
+ for(let i=0,o=0;i<paper.length;i++,o+=4){
+  output[o+3]=paper[i];
+  if(!paper[i])continue;
+  const red=lerp(raw[o],graded[gradeOffset+o],mix);
+  const green=lerp(raw[o+1],graded[gradeOffset+o+1],mix);
+  const blue=lerp(raw[o+2],graded[gradeOffset+o+2],mix);
+  const coverage=ink[i]/paper[i];
+  for(let c=0;c<3;c++){
+   const j=c*3,color=limit(red*gain[j]+green*gain[j+1]+blue*gain[j+2]+offset);
+   output[o+c]=lerp(textures[stockOffset+o+c],color,coverage);
+  }
+ }
+ piece.artSample.getContext('2d').putImageData(piece.artPixels,0,0);
+ piece.artSampleMapping=piece.sample;
+ piece.artSampleLook=piece.look;
+ return piece.artSample;
+}
+
+const PAD=16,TITLE=26;
+function frameRect(selector){
+ const box=stage.querySelector(selector).getBoundingClientRect(),origin=stage.getBoundingClientRect();
+ return {x:box.left-origin.left,y:box.top-origin.top,w:box.width,h:box.height};
+}
+function composedArt(frame){
+ const scale=Math.min(frame.w/CW,frame.h/CH);
+ return artFrame(frame.x+(frame.w-CW*scale)/2,frame.y+(frame.h-CH*scale)/2,scale);
+}
+// Signed pages reserve the final part of the timeline for the seal alone.
+const stampInterval=.025;
+function drawStamp(target,art,opacity=1){
+ if(!DATA.stamp||opacity<=0)return;
+ const {img,xy}=DATA.stamp;
+ target.save();
+ target.globalAlpha*=opacity;
+ target.drawImage(img,art.x+xy[0]*art.scale,art.y+xy[1]*art.scale,img.width*art.scale,img.height*art.scale);
+ target.restore();
+}
+const sourcePanel=stage.querySelector('.source-frame'),board=sourcePanel.querySelector('.source-board');
+// Choose the arrangement once. Resizing and scrolling must not reshuffle the photos.
+function arrangePhotos(){
+ const boardWidth=511,margin=14;
+ const between=(low,high)=>low+(high-low)*Math.random();
+ let top=0;
+ for(let i=0;i<sources.length;i+=2){
+  const row=sources.slice(i,i+2).map((source,j)=>{
+   const mount=document.createElement('div');
+   mount.className='photo-mount';mount.setAttribute('role','img');
+   mount.setAttribute('aria-label','素材原图 '+String(i+j+1).padStart(2,'0'));
+   board.append(mount);
+   const tilt=between(2,i+j===4?16:8)*(Math.random()<.5?-1:1)*Math.PI/180;
+   const cos=Math.cos(tilt),sin=Math.sin(tilt),ratio=source.size[0]/source.size[1],weight=between(.93,1.06);
+   return {source,mount,tilt,cos,sin,ratio,weight,span:weight*(ratio*cos+Math.abs(sin))};
+  });
+  const gap=between(10,22),slack=between(5,24);
+  const height=(boardWidth-2*margin-gap*(row.length-1)-slack)/row.reduce((sum,p)=>sum+p.span,0);
+  let x=margin+between(0,slack),bottom=top;
+  for(const p of row){
+   const h=p.weight*height,w=p.ratio*h,bw=p.span*height,bh=Math.abs(p.sin)*w+p.cos*h;
+   const stagger=between(0,24),cx=x+bw/2,cy=top+14+stagger+bh/2;
+   const tapeOffset=between(-.07,.07)*w;
+   p.source.mount=p.mount;
+   p.source.placement={cx,cy,w,h,bw,bh,tilt:p.tilt,cos:p.cos,sin:p.sin,
+    tapeX:cx+tapeOffset*p.cos+h/2*p.sin,tapeY:cy+tapeOffset*p.sin-h/2*p.cos};
+   x+=bw+gap;bottom=Math.max(bottom,cy+bh/2);
+  }
+  top=bottom+between(8,18);
+ }
+ return {width:boardWidth,height:top+8};
+}
+const photoBoard=arrangePhotos(),minDesktopPhotoScale=.9;
+
+// Only the flight and picking coordinates need to move. The browser scrolls
+// the photo canvases, shadows, counts and tape together in board coordinates.
+function projectPhotos(offset){
+ for(const s of sources){
+  const r=s.rect;
+  r.cy=r.boardY-offset;
+  r.bounds.y=r.cy-r.bounds.h/2;
+  r.transform=new DOMMatrix().translate(r.cx,r.cy).rotate(r.angle*180/Math.PI)
+   .translate(-r.w/2,-r.h/2).scale(r.scale);
+  r.inverse=r.transform.inverse();
+ }
+}
+function computeLayout(){
+ const frame=frameRect('.paper-frame'),panel=frameRect('.source-frame');
+ const frameColor=getComputedStyle(stage.querySelector('.paper-frame')).borderTopColor;
+ const widthUnit=panel.w/photoBoard.width,heightUnit=panel.h/photoBoard.height;
+ const unit=Math.min(widthUnit,Math.max(heightUnit,narrowLayout.matches?0:minDesktopPhotoScale*widthUnit));
+ const height=photoBoard.height*unit,overflow=!narrowLayout.matches&&height>panel.h+.5;
+ board.style.height=overflow?Math.ceil(height)+'px':'';
+ if(overflow)sourcePanel.tabIndex=0;else sourcePanel.removeAttribute('tabindex');
+ const left=((overflow?sourcePanel.clientWidth:panel.w)-photoBoard.width*unit)/2;
+ const top=Math.max(0,(panel.h-height)/2);
+ for(const [index,s] of sources.entries()){
+  const p=s.placement,w=p.w*unit,h=p.h*unit,cx=left+p.cx*unit,cy=top+p.cy*unit;
+  s.rect={w,h,cx:panel.x+cx,boardY:panel.y+cy,scale:w/s.size[0],angle:p.tilt,
+   bounds:{x:panel.x+cx-p.bw*unit/2,w:p.bw*unit,h:p.bh*unit}};
+  Object.assign(s.mount.style,{left:(cx-w/2)+'px',top:(cy-h/2)+'px',width:w+'px',height:h+'px',
+   borderRadius:(index===1?8:12)*unit+'px',transform:'rotate('+p.tilt+'rad)'});
+  Object.assign(s.tape.style,{left:(left+p.tapeX*unit)+'px',top:(top+p.tapeY*unit)+'px',
+   width:37*unit+'px',height:26*unit+'px',fontSize:26*unit+'px'});
+  const bw=Math.max(1,Math.round(w*DPR)),bh=Math.max(1,Math.round(h*DPR));
+  if(!s.buffer||s.buffer.width!==bw||s.buffer.height!==bh){
+   s.buffer=document.createElement('canvas');s.buffer.width=bw;s.buffer.height=bh;
+   s.mount.replaceChildren(s.buffer);
+  }
+ }
+ projectPhotos(sourcePanel.scrollTop);
+ return {art:composedArt(frame),frameColor,side:narrowLayout.matches?'col':'row',panel,photoScale:unit/widthUnit};
+}
+function sizeScene(width=W,height=H){
+ canvas.style.width=width>W?width+'px':'';
+ canvas.style.height=height>H?height+'px':'';
+ const pixelWidth=Math.round(width*DPR),pixelHeight=Math.round(height*DPR);
+ if(canvas.width!==pixelWidth)canvas.width=pixelWidth;
+ if(canvas.height!==pixelHeight)canvas.height=pixelHeight;
+}
+function artFrame(x,y,scale){return {x,y,scale,w:CW*scale,h:CH*scale,labelX:x,labelY:y-8};}
+function resize(animate=false){
+ const oldWidth=canvas.width/DPR,oldHeight=canvas.height/DPR;
+ const rect=stage.getBoundingClientRect();DPR=Math.max(1,window.devicePixelRatio||1);W=rect.width;H=rect.height;
+ if(!drawer.hidden&&!narrowLayout.matches){
+  L={art:composedArt(frameRect('.paper-frame'))};
+ }else if(!drawer.hidden){
+  const pad=Math.min(PAD,H/8),cap=overviewArt?overviewArt.scale*.96:Infinity;
+  const scale=Math.max(0,Math.min((W-2*pad)/CW,(H-2*pad-TITLE)/CH,cap));
+  const centeredX=(W-CW*scale)/2,centeredY=(H-CH*scale+TITLE)/2;
+  L={art:artFrame(centeredX,centeredY,scale)};
+ }else{
+  L=computeLayout();overviewArt=L.art;
+ }
+ if(animate&&shownScene&&!reducedMotion.matches){
+  sceneMotion={from:shownScene,start:performance.now()};
+  sizeScene(Math.max(W,oldWidth),Math.max(H,oldHeight));
+ }else{
+  sceneMotion=null;sizeScene();
+ }
+ requestDraw();
+}
+function sceneAt(now){
+ const target=L.art,targetProgress=drawer.hidden?1-progress:0,targetReach=Math.min(W,H)/24;
+ if(sceneMotion){
+  const elapsed=clamp((now-sceneMotion.start)/240);
+  if(elapsed<1){
+   const mix=1-(1-elapsed)**3,{art,shownProgress,reach}=sceneMotion.from;
+   requestDraw();
+   return {
+    art:artFrame(lerp(art.x,target.x,mix),lerp(art.y,target.y,mix),lerp(art.scale,target.scale,mix)),
+    shownProgress:lerp(shownProgress,targetProgress,mix),
+    reach:lerp(reach,targetReach,mix)
+   };
+  }
+  sceneMotion=null;sizeScene();
+ }
+ return {art:target,shownProgress:targetProgress,reach:targetReach};
+}
+// Stagger the travel of cuts within each horizontal band.
+function phase(p,t){
+ if(DATA.stamp)t=clamp((t-stampInterval)/(1-stampInterval));
+ if(firstBand===lastBand)return clamp(t);
+ const band=(p.motionBand-firstBand)/(lastBand-firstBand);
+ const delay=.50*band+.14*((p.rank*13%23)/22);
+ return clamp((t-delay)/.36);
+}
+function pose(p,t,art=L.art,reach=Math.min(W,H)/24){
+ const local=phase(p,t),travel=flightToArt?1-local:local;
+ const curled=flightAvailable(),transfer=smooth((travel-.16)/.45);
+ const e=curled?(flightToArt?1-transfer:transfer):smooth(local);
+ const r=sources[p.source].rect,m=p.sample.matrix;
+ const angle=Math.atan2(m[3],m[0]),srcScale=Math.sqrt(m[0]*m[4]-m[1]*m[3]);
+ const start={x:art.x+p.artCenter[0]*art.scale,y:art.y+p.artCenter[1]*art.scale};
+ const artScale=paperScale*art.scale;
+ const end=r.transform.transformPoint({x:p.sample.center[0],y:p.sample.center[1]});
+ const lift=Math.sin(Math.PI*e),sign=Math.sin(Number(p.id)*2.1||p.index*2.1);
+ const co=Math.cos(angle),sn=Math.sin(angle);
+ const k00=(co*m[0]+sn*m[3])*r.scale,k01=(co*m[1]+sn*m[4])*r.scale,k11=(-sn*m[1]+co*m[4])*r.scale;
+ const u=lerp(artScale,k00,e),v=k01*e,w=lerp(artScale,k11,e),ca=Math.cos((angle+r.angle)*e),sa=Math.sin((angle+r.angle)*e),boost=1+.20*lift;
+ return {matrix:[ca*u*boost,sa*u*boost,(ca*v-sa*w)*boost,(sa*v+ca*w)*boost],
+  x:lerp(start.x,end.x,e)+lift*sign*reach,y:lerp(start.y,end.y,e)-lift*(reach*1.7+Math.abs(sign)*reach),
+  artScale,travel,toArt:flightToArt,
+  photoMatrix:[r.scale*(Math.cos(r.angle)*m[0]-Math.sin(r.angle)*m[3]),r.scale*(Math.sin(r.angle)*m[0]+Math.cos(r.angle)*m[3]),
+   r.scale*(Math.cos(r.angle)*m[1]-Math.sin(r.angle)*m[4]),r.scale*(Math.sin(r.angle)*m[1]+Math.cos(r.angle)*m[4])],
+  t:local,e,raw:!curled||flightToArt?smooth((local-.28)/.55):smooth((e-.12)/.76),fill:curled?Number(local===1):smooth((local-.91)/.09),start,end,srcScale};
+}
+
+// The assembled artwork uses one screen in canvas coordinates.
+const collagePrintDefaults=Object.freeze({frequency:126,dpi:300,angle:0,size:1600,gamma:1,white:8,black:100,mix:60});
+const collagePrintControls=Object.fromEntries(Object.keys(collagePrintDefaults)
+ .map(key=>[key,document.getElementById('source-print-'+key)]));
+const collagePrintToggle=document.getElementById('source-print-toggle');
+const collagePrintStatus=document.getElementById('source-print-status');
+const collagePrintPopover=document.getElementById('source-print-settings');
+let collagePrintSettings={...collagePrintDefaults},collagePrintEnabled=false;
+let collagePrintWorker=null,collagePrintTimer=0,collagePrintOverlay=null;
+
+function applyPrintScreen(rgba,width,height,settings,blackCellX,output){
+  const plates=new Uint8ClampedArray(width*height*4);
+  const {frequency,dpi,angle,gamma,mix}=settings;
+  const white=settings.white/100,black=settings.black/100,blend=mix/100;
+  const pitch=Math.max(1.25,dpi/frequency);
+  const unit=n=>Math.max(0,Math.min(1,n));
+  const screenTone=ink=>unit((ink-white)/(black-white))**gamma*255;
+  for(let i=0;i<rgba.length;i+=4){
+   const r=rgba[i],g=rgba[i+1],b=rgba[i+2],brightest=Math.max(r,g,b);
+   // Tone limits apply to the ink amount of each separated plate.
+   plates[i]=screenTone(brightest?1-r/brightest:0);
+   plates[i+1]=screenTone(brightest?1-g/brightest:0);
+   plates[i+2]=screenTone(brightest?1-b/brightest:0);
+   plates[i+3]=screenTone(1-brightest/255);
+  }
+  const angles=[15,75,0,45].map(degrees=>{
+   const theta=(degrees+angle)*Math.PI/180;
+   return [Math.cos(theta),Math.sin(theta)];
+  });
+  const inks=[[18,165,219],[232,56,143],[244,210,26],[20,18,16]];
+  const paper=[244,241,234];
+  const {data,coverage,width:outWidth,height:outHeight,scale}=output??{data:rgba,width,height,scale:1};
+  const nativePitch=pitch/scale;
+  for(let y=0;y<outHeight;y++)for(let x=0;x<outWidth;x++){
+   const i=(y*outWidth+x)*4;
+   // Composite only full ink coverage at native resolution.
+   if(coverage&&(coverage[i]!==255||coverage[i+3]!==255||data[i+3]!==255)){
+    data[i+3]=0;
+    continue;
+   }
+   let r=paper[0],g=paper[1],b=paper[2];
+   for(let plate=0;plate<4;plate++){
+    const [c,s]=angles[plate],u=(x*c+y*s)/nativePitch,v=(-x*s+y*c)/nativePitch;
+    const cellU=Math.round(u),cellV=Math.round(v);
+    const cx=Math.max(0,Math.min(width-1,Math.round((cellU*c-cellV*s)*pitch)));
+    const cy=Math.max(0,Math.min(height-1,Math.round((cellU*s+cellV*c)*pitch)));
+    if(blackCellX&&plate===3)blackCellX[y*width+x]=cx;
+    const coverage=plates[(cy*width+cx)*4+plate]/255;
+    const distance=Math.sqrt((u-cellU)**2+(v-cellV)**2);
+    // Round dots grow with coverage and merge in deep shadows.
+    const radius=Math.sqrt(coverage/Math.PI)+.143*Math.max(0,(coverage-.79)/.21);
+    const dot=coverage===0?0:coverage===1?1:unit(.5+(radius-distance)*nativePitch);
+    const [ir,ig,ib]=inks[plate];
+    r*=1-dot*(1-ir/255);g*=1-dot*(1-ig/255);b*=1-dot*(1-ib/255);
+   }
+   data[i]+=(r-data[i])*blend;data[i+1]+=(g-data[i+1])*blend;data[i+2]+=(b-data[i+2])*blend;
+  }
+}
+
+function receivePrintJob({data:{tone,width,height,settings,output}}){
+ applyPrintScreen(tone,width,height,settings,null,output);
+ self.postMessage(output.data,[output.data.buffer]);
+}
+
+// Expose a single ink plate onto the actual paper beneath the controls.
+const printScale=3,controlScreen={...collagePrintDefaults,frequency:36,white:0,mix:100};
+// Font Awesome Free 6.7.2, arrow-rotate-left (Solid), © Fonticons, Inc.
+// Icon licensed under CC BY 4.0: https://fontawesome.com/license/free
+const returnGlyph=new Path2D('M125.7 160l50.3 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L48 224c-17.7 0-32-14.3-32-32L16 64c0-17.7 14.3-32 32-32s32 14.3 32 32l0 51.2L97.6 97.6c87.5-87.5 229.3-87.5 316.8 0s87.5 229.3 0 316.8s-229.3 87.5-316.8 0c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0c62.5 62.5 163.8 62.5 226.3 0s62.5-163.8 0-226.3s-163.8-62.5-226.3 0L125.7 160z');
+const playGlyph=new Path2D('M5 5C4.9999 4.64809 5.09265 4.30239 5.26888 3.99779C5.44512 3.69319 5.69861 3.44049 6.00375 3.2652C6.30889 3.0899 6.65488 2.99822 7.00679 2.99942C7.3587 3.00061 7.70406 3.09464 8.008 3.272L20.005 10.27C20.3078 10.4457 20.5591 10.6977 20.7339 11.001C20.9088 11.3043 21.0009 11.6481 21.0012 11.9981C21.0015 12.3482 20.91 12.6922 20.7357 12.9957C20.5614 13.2993 20.3105 13.5518 20.008 13.728L8.008 20.728C7.70406 20.9054 7.3587 20.9994 7.00679 21.0006C6.65488 21.0018 6.30889 20.9101 6.00375 20.7348C5.69861 20.5595 5.44512 20.3068 5.26888 20.0022C5.09265 19.6976 4.9999 19.3519 5 19V5Z');
+function exposeControl(canvas,draw,blackCellX,scale=printScale,screen=controlScreen){
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ ctx.save();
+ ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.scale(scale,scale);
+ draw(ctx);
+ ctx.restore();
+ const image=ctx.getImageData(0,0,canvas.width,canvas.height);
+ applyPrintScreen(image.data,canvas.width,canvas.height,screen,blackCellX);
+ // Neutral artwork exposes only K. Remove the simulated stock and use its
+ // measured ink coverage as alpha, including at the silhouette and knockout.
+ for(let i=0;i<image.data.length;i+=4){
+  const coverage=(244-image.data[i])/(244-20);
+  image.data[i]=49;image.data[i+1]=60;image.data[i+2]=56;
+  image.data[i+3]=coverage*255;
+ }
+ return image;
+}
+const buttonPlate=document.getElementById('printed-button'),trackPlate=document.getElementById('printed-track');
+const printProgress=bindPrintedTrack(trackPlate,()=>progress);
+const buttonPrints=new Map();
+const buttonInk=[255,255,255]; // White ink on charcoal paper.
+const buttonDotPitch=2.15; // CSS pixels, independent of sampling resolution.
+function resolveInkPlate(impression,width,height,samples,ink){
+ // Average alpha across the exact footprint of each display pixel.
+  const result=new ImageData(width,height);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   let covered=0;
+   for(let dy=0;dy<samples;dy++){
+    const row=(y*samples+dy)*impression.width+x*samples;
+    for(let dx=0;dx<samples;dx++)covered+=impression.data[(row+dx)*4+3];
+   }
+   const i=(y*width+x)*4;
+   result.data.set(ink,i);
+   result.data[i+3]=covered/(samples*samples);
+  }
+ return result;
+}
+function printButton(){
+ const pixels=Math.round(48*(window.devicePixelRatio||1));
+ if(buttonPlate.width!==pixels||buttonPlate.height!==pixels){
+  buttonPlate.width=buttonPlate.height=pixels;
+  buttonPrints.clear();
+ }
+ if(!buttonPrints.has(nextTarget)){
+  const samples=Math.max(2,Math.ceil(10*48/pixels));
+  const scale=samples*pixels/48;
+  const master=document.createElement('canvas');
+  master.width=master.height=samples*pixels;
+  const screen={...controlScreen,dpi:buttonDotPitch*scale*controlScreen.frequency};
+  const impression=exposeControl(master,ctx=>{
+   ctx.translate(24,24);
+   ctx.filter='blur('+(scale*buttonDotPitch*.32)+'px)';
+   ctx.fillStyle='#2c2c2c';
+   if(nextTarget){
+    ctx.scale(38/44,38/44);
+    ctx.translate(-11,-12);
+    ctx.fill(playGlyph);
+   }else{
+    const iconSize=20;
+    ctx.translate(1-iconSize/2,-iconSize/2);
+    ctx.scale(iconSize/512,iconSize/512);
+    ctx.fill(returnGlyph);
+   }
+  },null,scale,screen);
+  const result=resolveInkPlate(impression,pixels,pixels,samples,buttonInk);
+  buttonPrints.set(nextTarget,result);
+ }
+ buttonPlate.getContext('2d').putImageData(buttonPrints.get(nextTarget),0,0);
+}
+function watchButtonResolution(){
+ const query=matchMedia('(resolution: '+window.devicePixelRatio+'dppx)');
+ query.addEventListener('change',()=>{
+  printButton();
+  printedButtons.forEach(printButtonLabel);
+  watchButtonResolution();
+ },{once:true});
+}
+function bindPrintedTrack(canvas,readFraction){
+ let plates=null;
+ function paint(){
+  if(!plates)return;
+  const {width,cells,light,dark,image}=plates;
+  const fraction=readFraction(),boundary=(4+(width-8)*fraction)*printScale;
+  // Switch whole dots as their centres pass the current value.
+  for(let i=0;i<cells.length;i++){
+   const alpha=i*4+3;
+   image.data[alpha]=fraction===1||(fraction>0&&cells[i]<boundary)?dark.data[alpha]:light.data[alpha];
+  }
+  canvas.getContext('2d').putImageData(image,0,0);
+ }
+ new ResizeObserver(()=>{
+  const width=canvas.clientWidth;
+  if(width<=8||plates?.width===width)return;
+  canvas.width=width*printScale;canvas.height=16*printScale;
+  const cells=new Uint16Array(canvas.width*canvas.height);
+  const expose=(tone,centers)=>exposeControl(canvas,ctx=>{
+   ctx.fillStyle=tone;ctx.beginPath();ctx.roundRect(4,4,width-8,8,4);ctx.fill();
+  },centers);
+  const light=expose('#cecece',cells),dark=expose('#404040');
+  plates={width,cells,light,dark,image:new ImageData(new Uint8ClampedArray(light.data),light.width,light.height)};
+  paint();
+ }).observe(canvas);
+ return paint;
+}
+
+function syncCollagePrintControls(){
+ for(const [key,control] of Object.entries(collagePrintControls))control.value=collagePrintSettings[key];
+ updateCollagePrintReadout();
+}
+function updateCollagePrintReadout(){
+ document.getElementById('source-print-mix-value').value=collagePrintSettings.mix+'%';
+ const pitch=Math.max(1.25,collagePrintSettings.dpi/collagePrintSettings.frequency);
+ const nativePitch=pitch*Math.max(CW,CH)/collagePrintSettings.size;
+ document.getElementById('source-print-pitch').textContent='成品网点间距 '+nativePitch.toFixed(2)+' px';
+}
+function endCollagePrintTask(){
+ collagePrintWorker?.terminate();
+ collagePrintWorker=null;
+}
+function queueCollagePrint(){
+ clearTimeout(collagePrintTimer);
+ endCollagePrintTask();
+ collagePrintOverlay=null;
+ updateExport();
+ requestDraw();
+ if(!collagePrintEnabled||!collagePrintSettings.mix){
+  collagePrintStatus.textContent='';
+  return;
+ }
+ collagePrintStatus.textContent='正在生成拼贴网点…';
+ collagePrintTimer=setTimeout(startCollagePrint,120);
+}
+function startCollagePrint(){
+ let url;
+ function failed(){
+  endCollagePrintTask();
+  collagePrintStatus.textContent='网点生成失败，可关闭后重试';
+  updateExport();
+ }
+ try{
+  const settings={...collagePrintSettings};
+  const {artwork,mask}=composeForCollagePrint();
+  const scale=settings.size/Math.max(CW,CH);
+  const sample=blankCanvas(Math.round(CW*scale),Math.round(CH*scale));
+  const sampleCtx=sample.getContext('2d');
+  sampleCtx.imageSmoothingQuality='high';
+  sampleCtx.drawImage(artwork,0,0,sample.width,sample.height);
+  const tone=sampleCtx.getImageData(0,0,sample.width,sample.height).data;
+  const data=artwork.getContext('2d').getImageData(0,0,CW,CH).data;
+  const coverage=mask.getContext('2d').getImageData(0,0,CW,CH).data;
+  url=URL.createObjectURL(new Blob([applyPrintScreen.toString(),'\nself.onmessage=',receivePrintJob.toString()],{type:'text/javascript'}));
+  const worker=collagePrintWorker=new Worker(url);
+  worker.onerror=()=>{
+   if(worker===collagePrintWorker)failed();
+  };
+  worker.onmessage=({data})=>{
+   if(worker!==collagePrintWorker)return;
+   const overlay=blankCanvas(CW,CH);
+   overlay.getContext('2d').putImageData(new ImageData(data,CW,CH),0,0);
+   collagePrintOverlay=overlay;
+   endCollagePrintTask();
+   collagePrintStatus.textContent='';
+   updateExport();
+   requestDraw();
+  };
+  worker.postMessage({tone,width:sample.width,height:sample.height,settings,
+   output:{data,coverage,width:CW,height:CH,scale}},[tone.buffer,data.buffer,coverage.buffer]);
+ }catch(error){
+  console.warn('Could not render collage halftone',error);
+  failed();
+ }finally{if(url)URL.revokeObjectURL(url);}
+}
+for(const [key,control] of Object.entries(collagePrintControls)){
+ control.addEventListener('input',()=>{
+  if(!control.validity.valid||control.value==='')return;
+  const value=Number(control.value);
+  if((key==='white'&&value>=collagePrintSettings.black)||(key==='black'&&value<=collagePrintSettings.white))return;
+  if(value===collagePrintSettings[key])return;
+  collagePrintSettings[key]=value;
+  updateCollagePrintReadout();
+  if(collagePrintEnabled)queueCollagePrint();
+ });
+ control.addEventListener('change',()=>{control.value=collagePrintSettings[key];});
+}
+collagePrintToggle.addEventListener('click',()=>{
+ collagePrintEnabled=!collagePrintEnabled;
+ collagePrintToggle.setAttribute('aria-pressed',String(collagePrintEnabled));
+ queueCollagePrint();
+});
+document.getElementById('source-print-reset').addEventListener('click',()=>{
+ collagePrintSettings={...collagePrintDefaults};
+ syncCollagePrintControls();
+ if(collagePrintEnabled)queueCollagePrint();
+});
+syncCollagePrintControls();
+
+// ---- drawing ----
+/*__PAPER_FLIGHT__*/
+function sourceFrame(s){
+ const b=s.buffer;
+ // The cutouts only change when a paper departs/arrives or its sampling changes.
+ const cached=s.frameCache;
+ if(cached?.buffer===b&&s.members.every((p,i)=>
+  cached.fills[i]===poses[p.index].fill&&cached.samples[i]===p.sample))return b;
+ s.frameCache={buffer:b,fills:s.members.map(p=>poses[p.index].fill),samples:s.members.map(p=>p.sample)};
+ // Keep original-resolution photos for editing and export. Rebuild cutouts
+ // from the board-sized copy so a departing paper never resamples a full photo.
+ if(cached?.buffer!==b){
+  const tile=document.createElement('canvas');
+  tile.width=b.width;tile.height=b.height;
+  tile.getContext('2d').drawImage(s.img,0,0,tile.width,tile.height);
+  s.boardPhoto=tile;
+ }
+ const bctx=b.getContext('2d');
+ bctx.setTransform(1,0,0,1,0,0);bctx.globalCompositeOperation='source-over';bctx.globalAlpha=1;bctx.clearRect(0,0,b.width,b.height);
+ bctx.drawImage(s.boardPhoto,0,0);
+ bctx.globalCompositeOperation='destination-out';bctx.setTransform(b.width/s.size[0],0,0,b.height/s.size[1],0,0);
+ for(const p of s.members){
+  const missing=1-poses[p.index].fill;if(missing<=0)continue;
+  bctx.globalAlpha=missing;
+  if(edits.has(p)){
+   bctx.save();bctx.transform(...canvasAffine(p.sample.matrix));
+   bctx.drawImage(p.rawImg,0,0);bctx.restore();
+  }else{
+   const [x,y,x1,y1]=p.holeBox;bctx.drawImage(p.holeImg,x,y,x1-x,y1-y);
+  }
+ }
+ bctx.globalAlpha=1;bctx.globalCompositeOperation='source-over';bctx.setTransform(1,0,0,1,0,0);return b;
+}
+const silhouette=new Path2D(DATA.silhouette);
+function drawPlaceholder(art){
+ const scale=art.scale*paperScale;
+ if(scale<=0)return;
+ // Keep the dash spacing legible across different paper placements and viewports.
+ const unit=(narrowLayout.matches ? .75 : 1)/scale;
+ ctx.save();
+ ctx.translate(art.x+paperX*art.scale,art.y+paperY*art.scale);
+ ctx.scale(scale,scale);
+ ctx.strokeStyle=L.frameColor;
+ ctx.lineWidth=1.8*unit;
+ ctx.lineJoin=ctx.lineCap='round';
+ ctx.setLineDash([5*unit,6*unit]);
+ ctx.stroke(silhouette);
+ ctx.restore();
+}
+function drawPiece(p,a,target=ctx){
+ const opacity=1-smooth((a.t-.95)/.05);if(opacity<=0)return;
+ target.save();target.translate(a.x,a.y);target.transform(...a.matrix,0,0);
+ const dx=-p.size[0]/2,dy=-p.size[1]/2;
+ target.globalAlpha=opacity*(1-a.raw);
+ if(a.t<.65)drawPieceShadow(target,p,dx,dy);
+ if(a.raw<1)target.drawImage(artworkTexture(p),dx,dy);
+ if(a.raw>0){
+  target.globalAlpha=opacity*a.raw;target.drawImage(rawTexture(p),dx,dy);
+ }
+ target.restore();
+}
+
+function drawPieceShadow(target,p,dx,dy){
+ if(p.shadowImg)target.drawImage(p.shadowImg,p.shadowXY[0]-p.xy[0]+dx,p.shadowXY[1]-p.xy[1]+dy);
+}
+function blankCanvas(width,height){
+ const surface=document.createElement('canvas');
+ surface.width=width;surface.height=height;
+ return surface;
+}
+function drawPlacedPieces(target){
+ for(const p of pieces){
+  drawPiece(p,{x:p.artCenter[0],y:p.artCenter[1],matrix:[paperScale,0,0,paperScale],t:0,raw:0},target);
+ }
+}
+function printableInkMask(piece){
+ const edges=edgeMasks(piece);
+ if(piece.printableInk?.edges===edges)return piece.printableInk.image;
+ const {paper,ink}=edges,[w,h]=piece.size;
+ const image=blankCanvas(w,h),paint=image.getContext('2d');
+ const pixels=paint.createImageData(w,h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x,o=i*4;
+  // Keep one source pixel of intact paper around the contour even at zero white width.
+  const interior=x>0&&x<w-1&&y>0&&y<h-1&&
+   paper[i-1]===255&&paper[i+1]===255&&paper[i-w]===255&&paper[i+w]===255;
+  if(interior&&paper[i]===255&&ink[i]===255)pixels.data[o]=pixels.data[o+1]=pixels.data[o+2]=255;
+  pixels.data[o+3]=paper[i];
+ }
+ paint.putImageData(pixels,0,0);
+ piece.printableInk={edges,image};
+ return image;
+}
+function composeForCollagePrint(){
+ const artwork=blankCanvas(CW,CH),mask=blankCanvas(CW,CH);
+ drawPlacedPieces(artwork.getContext('2d'));
+ const paint=mask.getContext('2d');
+ for(const p of pieces){
+  const [dx,dy]=p.size.map(value=>-value/2);
+  paint.setTransform(paperScale,0,0,paperScale,...p.artCenter);
+  // A higher layer's shadow or bare paper also protects the ink underneath.
+  paint.globalCompositeOperation='destination-out';
+  drawPieceShadow(paint,p,dx,dy);
+  paint.globalCompositeOperation='source-over';
+  paint.drawImage(printableInkMask(p),dx,dy);
+ }
+ return {artwork,mask};
+}
+
+function drawPhotoBoard(shownProgress){
+ for(const [i,s] of sources.entries()){
+  sourceFrame(s);
+  const count=shownProgress>0||pieces[hover]?.source===i
+   ?s.members.filter(p=>poses[p.index].t>=1-1e-9).length:-1;
+  if(s.boardCount===count)continue;
+  s.boardCount=count;
+  if(count<0)delete s.mount.dataset.count;
+  else s.mount.dataset.count=count+' / '+s.count;
+ }
+}
+let photosScrolled=false;
+function draw(now){
+ if(!ready||!L)return;
+ shownScene=sceneAt(now);
+ syncFlightDirection(shownScene.shownProgress);
+ const {art,shownProgress}=shownScene,editing=!drawer.hidden;
+ const sceneWidth=canvas.width/DPR,sceneHeight=canvas.height/DPR;
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,sceneWidth,sceneHeight);
+ poses=pieces.map(p=>pose(p,shownProgress,art,shownScene.reach));
+ if(photosScrolled){
+  // Tiny-paper picking uses the projected endpoints from this frame.
+  if(!editing&&pointer&&pointer.x>=L.panel.x)updateHover();
+  photosScrolled=false;
+ }
+ if(!editing)drawPhotoBoard(shownProgress);
+ if(!editing&&poses.some(a=>a.t>1e-9))drawPlaceholder(art);
+ const moving=[];
+ pieces.forEach((p,i)=>{
+  if(poses[i].t===0)drawPiece(p,poses[i]);
+  else if(poses[i].t<1){drawLandingShadow(p,poses[i]);moving.push(i);}
+ });
+ drawFlight(moving,now);
+ if(collagePrintOverlay&&poses.every(a=>a.t===0))ctx.drawImage(collagePrintOverlay,art.x,art.y,art.w,art.h);
+ drawStamp(ctx,art,smooth(1-shownProgress/stampInterval));
+ const overlay=flightHoverContext(moving.length>0&&flightAvailable()&&hover>=0);
+ if(hover>=0){
+  const piece=pieces[hover],a=poses[hover],target=overlay||ctx;
+  if(!editing)drawSourceHover(piece,a,target);
+  if(a.t===0||(!flightAvailable()&&a.t<1))drawArtworkHover(piece,a,target);
+ }
+}
+function sourceBounds(piece){return edits.has(piece)?piece.sample.bounds:piece.holeBox;}
+const hoverMask=document.createElement('canvas'),hoverOutline=document.createElement('canvas');
+const hoverMaskCtx=hoverMask.getContext('2d'),hoverOutlineCtx=hoverOutline.getContext('2d');
+function drawArtworkHover(piece,pose,ctx){
+ const [xx,yx,xy,yy]=pose.matrix,[width,height]=piece.size;
+ const halfWidth=(Math.abs(xx)*width+Math.abs(xy)*height)/2;
+ const halfHeight=(Math.abs(yx)*width+Math.abs(yy)*height)/2;
+ const left=Math.floor((pose.x-halfWidth-3)*DPR),top=Math.floor((pose.y-halfHeight-3)*DPR);
+ const tileWidth=Math.ceil((pose.x+halfWidth+3)*DPR)-left,tileHeight=Math.ceil((pose.y+halfHeight+3)*DPR)-top;
+ if(hoverMask.width!==tileWidth){hoverMask.width=hoverOutline.width=tileWidth;}
+ if(hoverMask.height!==tileHeight){hoverMask.height=hoverOutline.height=tileHeight;}
+ hoverMaskCtx.resetTransform();hoverMaskCtx.clearRect(0,0,tileWidth,tileHeight);
+ hoverMaskCtx.setTransform(xx*DPR,yx*DPR,xy*DPR,yy*DPR,pose.x*DPR-left,pose.y*DPR-top);
+ hoverMaskCtx.drawImage(pose.raw>.5?rawTexture(piece):artworkTexture(piece),-width/2,-height/2);
+ hoverOutlineCtx.clearRect(0,0,tileWidth,tileHeight);
+ const radius=Math.max(1,Math.round(1.7*DPR));
+ for(let index=0;index<8;index++){
+  const angle=index*Math.PI/4;
+  hoverOutlineCtx.drawImage(hoverMask,Math.round(radius*Math.cos(angle)),Math.round(radius*Math.sin(angle)));
+ }
+ hoverOutlineCtx.globalCompositeOperation='destination-out';hoverOutlineCtx.drawImage(hoverMask,0,0);
+ hoverOutlineCtx.globalCompositeOperation='source-in';hoverOutlineCtx.fillStyle='#e5bb5a';hoverOutlineCtx.fillRect(0,0,tileWidth,tileHeight);
+ hoverOutlineCtx.globalCompositeOperation='source-over';
+ ctx.save();ctx.resetTransform();
+ ctx.globalAlpha=1-smooth((pose.t-.95)/.05);ctx.drawImage(hoverOutline,left,top);
+ ctx.restore();
+}
+function drawSourceHover(p,a,ctx){
+ if(a.end.y<L.panel.y||a.end.y>L.panel.y+L.panel.h){loupe.style.display='none';return;}
+ const r=sources[p.source].rect,[hx0,hy0,hx1,hy1]=sourceBounds(p);
+ ctx.save();ctx.strokeStyle='#d4ad54';ctx.lineWidth=2;
+ const minBox=10;
+ ctx.save();ctx.translate(r.cx,r.cy);ctx.rotate(r.angle);ctx.translate(-r.w/2,-r.h/2);
+ const sw=Math.max(minBox,(hx1-hx0)*r.scale),sh=Math.max(minBox,(hy1-hy0)*r.scale);
+ if(edits.has(p)&&Math.min((hx1-hx0)*r.scale,(hy1-hy0)*r.scale)>=minBox){
+  traceFrame(ctx,p.sample.corners.map(([x,y])=>[x*r.scale,y*r.scale]));ctx.stroke();
+ }else ctx.strokeRect((hx0+hx1)*r.scale/2-sw/2,(hy0+hy1)*r.scale/2-sh/2,sw,sh);
+ ctx.restore();
+ ctx.setLineDash([5,6]);ctx.strokeStyle='#6c8455aa';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.end.x,a.end.y);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#e5bb5a';ctx.beginPath();ctx.arc(a.end.x,a.end.y,3.5,0,Math.PI*2);ctx.fill();ctx.restore();
+ drawLoupe(p,a);
+}
+// A paper smaller than this on screen gets a magnified view of its source cut.
+const LOUPE_BELOW=28;
+function drawLoupe(p,a){
+ const r=sources[p.source].rect,s=sources[p.source],[x0,y0,x1,y1]=sourceBounds(p),onScreen=Math.max(x1-x0,y1-y0)*r.scale;
+ if(onScreen>=LOUPE_BELOW||!pointer){loupe.style.display='none';return;}
+ const size=180,pad=Math.max(x1-x0,y1-y0)*.6,cx=(x0+x1)/2,cy=(y0+y1)/2,half=Math.max(x1-x0,y1-y0)/2+pad;
+ lctx.setTransform(2,0,0,2,0,0);lctx.clearRect(0,0,size,size);lctx.fillStyle='#273b34';lctx.fillRect(0,0,size,size);
+ lctx.drawImage(sourceFrame(s),(cx-half)*s.buffer.width/s.size[0],(cy-half)*s.buffer.height/s.size[1],2*half*s.buffer.width/s.size[0],2*half*s.buffer.height/s.size[1],0,0,size,size);
+ const k=size/(2*half);lctx.strokeStyle='#d4ad54';lctx.lineWidth=2;lctx.strokeRect((x0-cx+half)*k,(y0-cy+half)*k,(x1-x0)*k,(y1-y0)*k);
+ const stage=canvas.getBoundingClientRect();let lx=pointer.x+22,ly=pointer.y-size-22;
+ if(lx+size>stage.width-8)lx=pointer.x-size-22;if(ly<8)ly=pointer.y+22;
+ loupe.style.left=lx+'px';loupe.style.top=ly+'px';loupe.style.display='block';
+}
+function requestDraw(){if(!raf)raf=requestAnimationFrame(now=>{raf=0;draw(now);if(!drawer.hidden&&tabs[0].getAttribute('aria-selected')==='true')drawDetail();});}
+// ---- state and controls ----
+const play=document.getElementById('play'),exportButton=document.getElementById('export');
+let nextTarget=1;
+function updatePlay(){
+ const action=nextTarget?'拼回':'归位';
+ if(play.dataset.target!==String(nextTarget))printButton();
+ play.dataset.target=String(nextTarget);
+ play.title=action;
+ play.setAttribute('aria-label',action);
+}
+function setProgress(t){
+ progress=clamp(t);slider.value=Math.round(progress*1000);
+ printProgress();
+ const assembled=pieces.filter(p=>phase(p,1-progress)<=1e-9).length;
+ document.getElementById('status').value=assembled+'/'+pieces.length;
+ const description=progress===0?TEXT.end:progress===1?TEXT.start:'拼合中';
+ slider.setAttribute('aria-valuetext',description+'，'+Math.round(progress*100)+'%，已拼成 '+assembled+' 片');
+ if(animation===null&&(progress===0||progress===1)){nextTarget=1-progress;updatePlay();}
+ requestDraw();
+}
+function stop(){if(animation!==null)cancelAnimationFrame(animation);animation=null;}
+function animateTo(target){
+ stop();nextTarget=1-target;updatePlay();
+ if(reducedMotion.matches){setProgress(target);return;}
+ const from=progress,start=performance.now(),duration=Math.max(1,8200*Math.abs(target-from));
+ function step(now){
+  const t=clamp((now-start)/duration);
+  if(t===1){setProgress(target);animation=null;return;}
+  setProgress(lerp(from,target,smooth(t)));
+  animation=requestAnimationFrame(step);
+ }
+ animation=requestAnimationFrame(step);
+}
+slider.addEventListener('input',()=>{stop();hover=-1;loupe.style.display='none';setProgress(Number(slider.value)/1000);});
+play.onclick=()=>animateTo(nextTarget);
+
+function updateExport(){
+ const pending=collagePrintEnabled&&collagePrintSettings.mix>0&&!collagePrintOverlay;
+ exportButton.disabled=!ready||pending;
+ exportButton.title=pending?'网点准备完成后可导出':'导出完整拼贴 PNG';
+}
+function exportArtwork(){
+ if(exportButton.disabled)return;
+ const surface=blankCanvas(CW,CH);
+ const paint=surface.getContext('2d');
+ paint.drawImage(DATA.paper,0,0,CW,CH);
+ drawPlacedPieces(paint);
+ if(collagePrintOverlay)paint.drawImage(collagePrintOverlay,0,0);
+ drawStamp(paint,artFrame(0,0,1));
+ surface.toBlob(blob=>{
+  if(!blob)return;
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=TEXT.title+'.png';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+ },'image/png');
+}
+exportButton.onclick=exportArtwork;
+const optionsButton=document.getElementById('source-print-options');
+function positionSettings(){
+ if(!collagePrintPopover.matches(':popover-open'))return;
+ const button=optionsButton.getBoundingClientRect(),popup=collagePrintPopover.getBoundingClientRect();
+ collagePrintPopover.style.left=Math.max(8,Math.min(innerWidth-popup.width-8,button.right-popup.width))+'px';
+ collagePrintPopover.style.top=Math.max(8,Math.min(innerHeight-popup.height-8,button.top-popup.height-8))+'px';
+}
+collagePrintPopover.addEventListener('toggle',positionSettings);
+window.addEventListener('resize',positionSettings);
+window.addEventListener('scroll',positionSettings,{passive:true});
+// ---- picking from the coarse cut grid (no canvas pixel reads) ----
+function hitPiece(p,a,x,y){
+ if(a.t>0&&a.t<1&&flightAvailable())return hitFlight(p,x,y);
+ const m=a.matrix,det=m[0]*m[3]-m[1]*m[2];if(Math.abs(det)<1e-12)return false;
+ const dx=x-a.x,dy=y-a.y,lx=(m[3]*dx-m[2]*dy)/det+p.size[0]/2,ly=(-m[1]*dx+m[0]*dy)/det+p.size[1]/2;
+ if(lx<0||ly<0||lx>=p.size[0]||ly>=p.size[1])return false;
+ const g=p.pick,gx=Math.min(g.w-1,Math.floor(lx/p.size[0]*g.w)),gy=Math.min(g.h-1,Math.floor(ly/p.size[1]*g.h));return g.bits[gy*g.w+gx]==='1';
+}
+// Exact hits first; then the nearest paper within a few screen pixels, so tiny papers stay reachable.
+const PICK_SLOP=6;
+function pickExact(x,y){
+ const order=pieces.map((p,i)=>i).filter(i=>poses[i]&&poses[i].t<1).sort((a,b)=>(poses[b].t>0)-(poses[a].t>0)||pieces[b].z-pieces[a].z);
+ for(const i of order)if(hitPiece(pieces[i],poses[i],x,y))return i;
+ if(!drawer.hidden)return -1;
+ for(let si=0;si<sources.length;si++){
+  const source=sources[si],{x:ox,y:oy}=source.rect.inverse.transformPoint({x,y});
+  if(ox<0||oy<0||ox>source.size[0]||oy>source.size[1])continue;
+  let best=-1,area=Infinity;for(const p of sources[si].members){const [x0,y0,x1,y1]=sourceBounds(p),a=(x1-x0)*(y1-y0);if(ox>=x0&&oy>=y0&&ox<x1&&oy<y1&&a<area){best=p.index;area=a;}}if(best>=0)return best;}
+ return -1;
+}
+function pickPaper(x,y){
+ const hit=pickExact(x,y);if(hit>=0)return hit;
+ let best=-1,dist=PICK_SLOP*PICK_SLOP;
+ for(const p of pieces){const a=poses[p.index];if(!a)continue;const c=a.t>=1?a.end:{x:a.x,y:a.y},d=(c.x-x)**2+(c.y-y)**2;if(d<=dist){dist=d;best=p.index;}}
+ return best;
+}
+function point(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+function updateHover(){
+ hover=pointer?pickPaper(pointer.x,pointer.y):-1;
+ if(hover<0)loupe.style.display='none';
+ stage.style.cursor=hover>=0?'pointer':'default';
+}
+sourcePanel.addEventListener('scroll',()=>{
+ if(!ready||!drawer.hidden)return;
+ projectPhotos(sourcePanel.scrollTop);
+ photosScrolled=true;
+ requestDraw();
+},{passive:true});
+// The desktop canvas paints over a native scroll container. Listen on their
+// common parent so the browser still owns wheel, keyboard and touch scrolling.
+stage.addEventListener('pointermove',e=>{if(!ready)return;pointer=point(e);updateHover();requestDraw();},true);
+stage.addEventListener('pointerleave',()=>{pointer=null;updateHover();requestDraw();});
+stage.addEventListener('click',e=>{if(!ready)return;const q=point(e),h=pickPaper(q.x,q.y);if(h>=0)showDetail(h);},true);
+stage.addEventListener('keydown',event=>{
+ if(ready&&event.key==='Enter'){event.preventDefault();showDetail(hover>=0?hover:ordered[0]);}
+});
+// ---- sample storage ----
+function storageKey(piece,kind='sample'){return 'paper-viewer:'+kind+':v1:'+DATA.versionKey+':'+piece.id;}
+function loadEdit(piece,kind){
+ try{return JSON.parse(localStorage.getItem(storageKey(piece,kind)));}
+ catch(error){
+  if(!(error instanceof SyntaxError))piece.saveFailed[kind]=true;
+  return null;
+ }
+}
+function loadSample(piece){
+ piece.original=mapping(piece,identity);
+ useAdjustment(piece,identity,piece.original);
+ const adjustment=loadEdit(piece,'sample');
+ if(!Array.isArray(adjustment)||adjustment.length!==4||!adjustment.every(Number.isFinite))return;
+ const scale=Math.hypot(adjustment[0],adjustment[1]);
+ if(scale<.08-1e-8||scale>64+1e-8)return;
+ const state=mapping(piece,adjustment);
+ if(fitsSource(piece,state))useAdjustment(piece,adjustment,state);
+}
+function saveEdit(piece,kind){
+ const changing=kind==='sample'?edits:appearanceEdits;
+ try{
+  const key=storageKey(piece,kind);
+  if(changing.has(piece))localStorage.setItem(key,JSON.stringify(kind==='sample'?piece.adjustment:piece.look));
+  else localStorage.removeItem(key);
+  piece.saveFailed[kind]=false;
+ }catch{piece.saveFailed[kind]=true;}
+ updateDetailCopy();
+}
+// ---- viewer drawer ----
+const dcanvas=document.getElementById('source-detail'),dctx=dcanvas.getContext('2d');
+const highlight=document.createElement('canvas'),hctx=highlight.getContext('2d');
+const closeButton=document.getElementById('close');
+const zoomButton=document.getElementById('zoom-sample');
+const undoButton=document.getElementById('undo-sample'),redoButton=document.getElementById('redo-sample');
+const resetAppearance=document.getElementById('reset-appearance');
+const tabs=[document.getElementById('sample-tab'),document.getElementById('appearance-tab'),document.getElementById('edge-tab')];
+
+// Rasterize at the DOM text baseline so the printed and solid faces register.
+function printButtonLabel(button){
+ const bounds=button.getBoundingClientRect();
+ if(!bounds.width||!bounds.height)return;
+ const label=button.firstChild,canvas=button.querySelector('canvas');
+ const range=document.createRange();range.selectNodeContents(label);
+ const left=range.getBoundingClientRect().left-bounds.left;
+ const baseline=button.querySelector('.ink-label-baseline').getBoundingClientRect().top-bounds.top;
+ const style=getComputedStyle(button),font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+ const width=Math.round(bounds.width*devicePixelRatio),height=Math.round(bounds.height*devicePixelRatio);
+ const samples=Math.max(3,Math.ceil(8/devicePixelRatio));
+ const key=[width,height,samples,bounds.width,bounds.height,left.toFixed(2),baseline.toFixed(2),font,label.data].join('|');
+ if(canvas.dataset.plate===key)return;
+ const master=document.createElement('canvas');
+ master.width=width*samples;master.height=height*samples;
+ const ctx=master.getContext('2d',{willReadFrequently:true});
+ const sx=master.width/bounds.width,sy=master.height/bounds.height;
+ ctx.scale(sx,sy);ctx.font=font;ctx.fillText(label.data,left,baseline);
+ ctx.resetTransform();
+ const glyph=ctx.getImageData(0,0,master.width,master.height).data;
+ // Integrate fractional glyph coverage and its centroid inside each rotated
+ // screen cell. A cell grazing a contour prints a smaller dot towards the ink.
+ const pitch=Math.min(1.8,parseFloat(style.fontSize)*.105),cos=Math.sqrt(3)/2,sin=.5,cells=new Map();
+ for(let y=0;y<master.height;y++)for(let x=0;x<master.width;x++){
+  const alpha=glyph[(y*master.width+x)*4+3]/255;
+  if(!alpha)continue;
+  const px=(x+.5)/sx,py=(y+.5)/sy;
+  const u=Math.round((px*cos+py*sin)/pitch),v=Math.round((py*cos-px*sin)/pitch);
+  const id=v*master.width+u;
+  let cell=cells.get(id);
+  if(!cell){cell={area:0,x:0,y:0};cells.set(id,cell);}
+  cell.area+=alpha;cell.x+=alpha*px;cell.y+=alpha*py;
+ }
+ ctx.clearRect(0,0,master.width,master.height);
+ ctx.scale(sx,sy);ctx.fillStyle='#54605b';ctx.beginPath();
+ for(const cell of cells.values()){
+  const x=cell.x/cell.area,y=cell.y/cell.area;
+  const radius=Math.sqrt(.73*cell.area/(sx*sy*Math.PI));
+  ctx.moveTo(x+radius,y);ctx.arc(x,y,radius,0,Math.PI*2);
+ }
+ ctx.fill();
+ const dots=ctx.getImageData(0,0,master.width,master.height);
+ canvas.width=width;canvas.height=height;
+ canvas.getContext('2d').putImageData(resolveInkPlate(dots,width,height,samples,[84,96,91]),0,0);
+ canvas.dataset.plate=key;button.dataset.screened='';
+}
+const printedButtons=[...tabs,undoButton,redoButton];
+const labelObserver=new ResizeObserver(entries=>entries.forEach(entry=>printButtonLabel(entry.target)));
+for(const button of printedButtons){
+ const baseline=document.createElement('span'),canvas=document.createElement('canvas');
+ baseline.className='ink-label-baseline';baseline.setAttribute('aria-hidden','true');
+ canvas.className='ink-label-plate';canvas.setAttribute('aria-hidden','true');button.append(baseline,canvas);
+ labelObserver.observe(button);
+}
+document.fonts.ready.then(()=>printedButtons.forEach(printButtonLabel));
+const undoHistory=[],redoHistory=[];
+let zoomRegion=null,gesture=null,editorHover=null,editor=null,lookGesture=null;
+const controls=[
+ ['strength','原作调色强度',0,100,'%'],
+ ['brightness','亮度',-100,100,'%'],
+ ['contrast','对比度',-100,100,'%'],
+ ['saturation','饱和度',-100,100,'%'],
+ ['hue','色相',-180,180,'°'],
+ ['roughness','撕边粗糙度',0,100,'%'],
+ ['white','白边宽度',0,100,'%'],
+].map(([key,label,min,max,unit],index)=>{
+ const row=document.createElement('div'),name=document.createElement('label');
+ const input=document.createElement('input'),output=document.createElement('output');
+ row.className='adjust-control';
+ input.type='range';input.id='look-'+key;input.min=min;input.max=max;
+ // Preserve exact original values when a work records fractional percentages.
+ input.step=index>=5?'any':'1';
+ name.htmlFor=input.id;name.textContent=label;
+ output.htmlFor=input.id;
+ const track=document.createElement('div'),plate=document.createElement('canvas');
+ track.className='progress-print';plate.setAttribute('aria-hidden','true');
+ track.append(plate,input);row.append(name,output,track);
+ const paint=bindPrintedTrack(plate,()=>(input.valueAsNumber-Number(input.min))/(Number(input.max)-Number(input.min)));
+ document.getElementById(index<5?'color-controls':'paper-controls').append(row);
+ return {key,min,max,unit,input,output,paint};
+});
+function useLook(piece,look){
+ const before=piece.look;
+ const changed=controls.some(({key})=>look[key]!==piece.originalLook[key]);
+ piece.look=changed?look:piece.originalLook;
+ if(changed)appearanceEdits.add(piece);else appearanceEdits.delete(piece);
+ if(ready&&collagePrintEnabled&&piece.look!==before)queueCollagePrint();
+}
+function loadAppearance(piece){
+ const [roughness,white]=piece.appearance.default;
+ piece.originalLook={strength:100,brightness:0,contrast:0,saturation:0,hue:0,roughness:roughness*100,white:white*100};
+ const look={...piece.originalLook},saved=loadEdit(piece,'appearance');
+ if(saved&&typeof saved==='object'){
+  for(const {key,min,max} of controls){
+   if(Number.isFinite(saved[key])&&saved[key]>=min&&saved[key]<=max)look[key]=saved[key];
+  }
+ }
+ useLook(piece,look);
+}
+function updateDetailCopy(){
+ const piece=pieces[detailIndex],changed=edits.has(piece),styled=appearanceEdits.has(piece);
+ document.getElementById('source-heading').textContent='素材原图 · '+(changed?'已调整取样':'原始取样');
+ document.getElementById('storage-status').textContent=piece.saveFailed.sample?'仅本次有效':changed&&!gesture?'已保存到本机':'';
+ document.getElementById('appearance-storage-status').textContent=piece.saveFailed.appearance?'仅本次有效':styled&&!lookGesture?'已保存到本机':'';
+ resetAppearance.disabled=!styled;
+}
+// The saved look is an adjustment on top of the recorded Lab transform.
+// Convert only at the UI boundary to avoid applying the original grade twice.
+function gradeReadings(piece){
+ const {source,target,gain}=piece.appearance.gradeReference;
+ const strength=piece.look.strength/100;
+ const [light,a,b]=source.map((value,i)=>lerp(value,target[i],strength));
+ const saturation=(l,a,b)=>Math.hypot(a,b)/(Math.hypot(l,a,b)||1);
+ const hasHue=Math.hypot(source[1],source[2])>.01 && Math.hypot(a,b)>.01;
+ const angle=hasHue?(Math.atan2(b,a)-Math.atan2(source[2],source[1]))*180/Math.PI:0;
+ return {brightness:Math.round(light-source[0]),contrast:Math.round(100*(gain-1)*strength),
+  saturation:Math.round(100*(saturation(light,a,b)-saturation(...source))),
+  hue:Math.round((angle+540)%360-180)};
+}
+function wrapHue(angle){
+ return angle>180?angle-360:angle< -180?angle+360:angle;
+}
+function syncAppearanceControls(){
+ const piece=pieces[detailIndex],base=gradeReadings(piece);
+ const {source,target}=piece.appearance.gradeReference;
+ const labText=point=>point.map(n=>Number(n.toFixed(1))).join(', ');
+ document.getElementById('grade-reference').textContent=
+  '原作 Lab（L*, a*, b*）：'+labText(source)+' → '+labText(target)+'。滑杆显示折算值与微调量。';
+ for(const {key,min,max,input,output,unit,paint} of controls){
+  let value=piece.look[key],low=min,high=max;
+  if(key==='hue'){
+   value=wrapHue(base.hue+value);
+  }else if(key in base){
+   const origin=base[key];
+   value+=origin;
+   // Present the neutral range where attainable. An existing saved offset
+   // outside it still gets its exact readout and remains editable.
+   low=Math.min(value,Math.max(min,origin+min));
+   high=Math.max(value,Math.min(Math.max(max,origin),origin+max));
+   if(lookGesture?.input===input){
+    low=Math.min(low,Number(input.min));
+    high=Math.max(high,Number(input.max));
+   }
+  }
+  input.min=low;input.max=high;input.value=value;
+  paint();
+  output.value=Number(Number(input.value).toFixed(2))+unit;
+  input.setAttribute('aria-valuetext',output.value);
+ }
+}
+function selectTab(index,focus=false){
+ finishGesture(false);finishLookGesture(true);
+ tabs.forEach((tab,i)=>{
+  tab.setAttribute('aria-selected',i===index);
+  tab.tabIndex=i===index?0:-1;
+  document.getElementById(tab.getAttribute('aria-controls')).hidden=i!==index;
+ });
+ drawer.querySelector('.appearance-actions').hidden=index===0;
+ if(focus)tabs[index].focus({preventScroll:true});
+ requestDraw();
+}
+tabs.forEach((tab,index)=>{
+ tab.onclick=()=>selectTab(index);
+ tab.addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  event.preventDefault();event.stopPropagation();
+  selectTab(event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length,true);
+ });
+});
+function updateHistoryControls(){
+ undoButton.disabled=!undoHistory.length;
+ redoButton.disabled=!redoHistory.length;
+}
+function recordChange(piece,kind,before,after){
+ const keys=Object.keys(before);
+ const equal=kind==='sample'?keys.every(key=>Math.abs(before[key]-after[key])<1e-8):
+  keys.every(key=>before[key]===after[key]);
+ if(equal)return false;
+ undoHistory.push({piece,kind,before,after});
+ redoHistory.length=0;
+ saveEdit(piece,kind);updateHistoryControls();
+ return true;
+}
+function replayChange(redo){
+ finishGesture(false);finishLookGesture(true);
+ const from=redo?redoHistory:undoHistory,to=redo?undoHistory:redoHistory;
+ const change=from.pop();
+ if(!change)return;
+ const {piece,kind,before,after}=change,value=redo?after:before;
+ to.push(change);
+ if(kind==='sample')useAdjustment(piece,value);else useLook(piece,value);
+ if(!drawer.hidden&&detailIndex!==piece.index)showDetail(piece.index);
+ syncAppearanceControls();
+ saveEdit(piece,kind);updateHistoryControls();requestDraw();
+}
+function startLookGesture(input,mode){
+ if(lookGesture?.input===input)return;
+ finishLookGesture(true);
+ const piece=pieces[detailIndex];
+ lookGesture={input,mode,piece,before:piece.look};
+}
+function finishLookGesture(commit){
+ if(!lookGesture)return;
+ const {piece,before}=lookGesture;
+ lookGesture=null;
+ if(commit)recordChange(piece,'appearance',before,piece.look);
+ else{useLook(piece,before);syncAppearanceControls();}
+ updateDetailCopy();requestDraw();
+}
+const rangeKeys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'];
+for(const {key,input} of controls){
+ input.addEventListener('pointerdown',()=>startLookGesture(input,'pointer'));
+ input.addEventListener('pointercancel',()=>finishLookGesture(false));
+ input.addEventListener('keydown',event=>{
+  if(rangeKeys.includes(event.key)&&!event.metaKey&&!event.ctrlKey)startLookGesture(input,'keyboard');
+ });
+ input.addEventListener('keyup',event=>{if(rangeKeys.includes(event.key))finishLookGesture(true);});
+ input.addEventListener('blur',()=>{if(lookGesture?.input===input)finishLookGesture(true);});
+ input.addEventListener('input',()=>{
+  if(!lookGesture)startLookGesture(input,'input');
+  const {piece}=lookGesture;
+  const base=gradeReadings(piece);
+  let value=input.valueAsNumber;
+  if(key in base){
+   value-=base[key];
+   if(key==='hue')value=wrapHue(value);
+  }else if(input.step==='any'){
+   value=Math.round(value*100)/100;
+  }
+  useLook(piece,{...piece.look,[key]:value});
+  syncAppearanceControls();
+  updateDetailCopy();requestDraw();
+ });
+ input.addEventListener('change',()=>{if(lookGesture?.mode==='input')finishLookGesture(true);});
+}
+window.addEventListener('pointerup',()=>{if(lookGesture?.mode==='pointer')finishLookGesture(true);});
+resetAppearance.onclick=()=>{
+ finishLookGesture(true);
+ const piece=pieces[detailIndex],before=piece.look;
+ useLook(piece,piece.originalLook);
+ recordChange(piece,'appearance',before,piece.look);
+ syncAppearanceControls();requestDraw();
+};
+function traceFrame(target,corners){
+ target.beginPath();target.moveTo(...corners[0]);
+ for(const corner of corners.slice(1))target.lineTo(...corner);
+ target.closePath();
+}
+function frameCenter(corners){return [(corners[0][0]+corners[2][0])/2,(corners[0][1]+corners[2][1])/2];}
+function drawDetail(){
+ const piece=pieces[detailIndex],source=sources[piece.source];
+ const [sw,sh]=source.size,w=dcanvas.clientWidth,h=dcanvas.clientHeight;
+ if(!w||!h)return;
+ const pixelW=Math.round(w*DPR),pixelH=Math.round(h*DPR);
+ if(dcanvas.width!==pixelW||dcanvas.height!==pixelH){
+  dcanvas.width=highlight.width=pixelW;dcanvas.height=highlight.height=pixelH;
+ }
+ const fit=Math.min(Math.max(1,w-40)/sw,Math.max(1,h-40)/sh);
+ const scale=zoomRegion?Math.max(fit,Math.min(w,h)*.48/zoomRegion.span):fit;
+ const center=zoomRegion?zoomRegion.center:[sw/2,sh/2];
+ const x=w/2-center[0]*scale,y=h/2-center[1]*scale;
+ const project=([px,py])=>[x+px*scale,y+py*scale];
+ const corners=piece.sample.corners.map(project),[cx,cy]=frameCenter(corners);
+ const rotations=corners.map(([px,py])=>{
+  const length=Math.hypot(px-cx,py-cy),outset=length?16/length:0;
+  return [px+(px-cx)*outset,py+(py-cy)*outset];
+ });
+ editor={x,y,scale,corners,rotations};
+ dctx.setTransform(DPR,0,0,DPR,0,0);dctx.clearRect(0,0,w,h);
+ dctx.drawImage(source.img,x,y,sw*scale,sh*scale);
+ // Cut the selected paper out of the veil so the current preview shows through.
+ hctx.setTransform(DPR,0,0,DPR,0,0);hctx.clearRect(0,0,w,h);
+ hctx.fillStyle='#f9faf0a6';hctx.fillRect(x,y,sw*scale,sh*scale);
+ hctx.save();hctx.translate(x,y);hctx.scale(scale,scale);hctx.transform(...canvasAffine(piece.sample.matrix));
+ hctx.globalCompositeOperation='destination-out';hctx.drawImage(piece.rawImg,0,0);
+ hctx.restore();dctx.drawImage(highlight,0,0,w,h);
+ traceFrame(dctx,corners);dctx.lineWidth=2.5;dctx.strokeStyle='#fff';dctx.stroke();
+ dctx.lineWidth=1;dctx.strokeStyle='#526e58';dctx.stroke();
+ for(const [px,py] of corners){
+  dctx.fillStyle='#fff';dctx.fillRect(px-3.5,py-3.5,7,7);
+  dctx.strokeRect(px-3.5,py-3.5,7,7);
+ }
+ if(editorHover?.mode==='rotate'){
+  const rotation=rotations[editorHover.corner];
+  dctx.beginPath();dctx.moveTo(...corners[editorHover.corner]);dctx.lineTo(...rotation);dctx.stroke();
+  dctx.beginPath();dctx.arc(...rotation,3,0,Math.PI*2);dctx.fill();dctx.stroke();
+ }
+}
+function setZoom(region){
+ zoomRegion=region;
+ zoomButton.querySelector('.zoom-label').textContent=region?'全图':'放大';
+ zoomButton.setAttribute('aria-pressed',Boolean(region));
+ requestDraw();
+}
+function showDetail(index){
+ finishGesture(false);finishLookGesture(true);
+ detailIndex=index;
+ const piece=pieces[index],wasClosed=drawer.hidden;
+ stop();hover=-1;pointer=null;loupe.style.display='none';
+ document.getElementById('detail-count').textContent=(piece.rank+1)+' / '+pieces.length;
+ updateDetailCopy();syncAppearanceControls();setZoom(null);setEditorHover(null);editor=null;
+ if(wasClosed){
+  drawer.hidden=false;workbench.classList.add('editing');selectTab(0);resize(true);
+  closeButton.focus({preventScroll:true});
+ }
+}
+function closeDetail(){
+ if(drawer.hidden)return;
+ finishGesture(false);finishLookGesture(true);
+ drawer.hidden=true;workbench.classList.remove('editing');
+ editor=null;resize(true);canvas.focus({preventScroll:true});
+}
+function nextDetail(delta){
+ const rank=pieces[detailIndex].rank;
+ showDetail(ordered[(rank+delta+pieces.length)%pieces.length]);
+}
+function editorPoint(event){
+ const rect=dcanvas.getBoundingClientRect();
+ return [event.clientX-rect.left,event.clientY-rect.top];
+}
+function toSource([x,y]){return [(x-editor.x)/editor.scale,(y-editor.y)/editor.scale];}
+function nearestCorner(points,[x,y],radius){
+ let nearest=-1,distance=radius**2;
+ points.forEach(([px,py],index)=>{
+  const squared=(px-x)**2+(py-y)**2;
+  if(squared<=distance){distance=squared;nearest=index;}
+ });
+ return nearest;
+}
+function editorHit(point,touch=false){
+ if(!editor)return null;
+ const [x,y]=point,{corners,rotations}=editor;
+ const corner=nearestCorner(corners,point,touch?11:8);
+ if(corner>=0)return {mode:'scale',corner};
+ const inside=corners.every(([px,py],index)=>{
+  const [nx,ny]=corners[(index+1)%4];
+  return (nx-px)*(y-py)-(ny-py)*(x-px)>=0;
+ });
+ if(inside)return {mode:'move'};
+ const rotation=nearestCorner(rotations,point,touch?14:10);
+ return rotation>=0?{mode:'rotate',corner:rotation}:null;
+}
+function setEditorHover(hit){
+ if(editorHover?.mode===hit?.mode&&editorHover?.corner===hit?.corner)return;
+ editorHover=hit;
+ const cursors={move:'grab',scale:'nwse-resize',rotate:'crosshair'};
+ dcanvas.style.cursor=gesture?.mode==='move'?'grabbing':cursors[hit?.mode]||'default';
+ requestDraw();
+}
+function constrainMove(piece,[dx,dy]){
+ const [left,top,right,bottom]=gesture.state.bounds,[width,height]=sources[piece.source].size;
+ return [1,0,Math.max(-left,Math.min(width-right,dx)),Math.max(-top,Math.min(height-bottom,dy))];
+}
+function applyGesture(piece,from,transform,fraction,limited=true){
+ const at=amount=>{
+  const adjustment=multiplySimilarity(transform(amount),from);
+  return {adjustment,state:mapping(piece,adjustment)};
+ };
+ let result=at(fraction);
+ if(!fitsSource(piece,result.state)){
+  if(!limited)return;
+  let low=0,high=1;
+  for(let step=0;step<18;step++){
+   const mid=(low+high)/2;
+   if(fitsSource(piece,at(fraction*mid).state))low=mid;else high=mid;
+  }
+  result=at(fraction*low);
+ }
+ if(result.adjustment.every((value,index)=>Math.abs(value-piece.adjustment[index])<1e-9))return;
+ useAdjustment(piece,result.adjustment,result.state);updateDetailCopy();requestDraw();
+}
+function moveGesture(point){
+ const {piece,start,state,from,mode,corner}=gesture;
+ const [x,y]=toSource(point);
+ if(mode==='move'){
+  const translation=constrainMove(piece,[x-start[0],y-start[1]]);
+  applyGesture(piece,from,()=>translation,1,false);
+ }else if(mode==='scale'){
+  const anchor=state.corners[(corner+2)%4],[cx,cy]=state.corners[corner];
+  const vx=cx-anchor[0],vy=cy-anchor[1],currentScale=Math.hypot(from[0],from[1]);
+  const factor=1+((x-start[0])*vx+(y-start[1])*vy)/(vx**2+vy**2);
+  const nextScale=Math.max(.08,Math.min(64,factor*currentScale))/currentScale;
+  applyGesture(piece,from,amount=>around(anchor,1+amount,0),nextScale-1);
+ }else{
+  const center=frameCenter(state.corners),[cx,cy]=center;
+  const angle=Math.atan2(y-cy,x-cx);
+  const diff=angle-gesture.lastAngle;
+  gesture.lastAngle=angle;
+  applyGesture(piece,piece.adjustment,amount=>around(center,1,amount),Math.atan2(Math.sin(diff),Math.cos(diff)));
+ }
+}
+function finishGesture(commit){
+ if(!gesture)return;
+ const {pointerId,piece,from,state}=gesture;
+ gesture=null;setEditorHover(null);
+ if(dcanvas.hasPointerCapture(pointerId))dcanvas.releasePointerCapture(pointerId);
+ if(!commit||!recordChange(piece,'sample',from,piece.adjustment)){
+  useAdjustment(piece,from,state);updateDetailCopy();
+ }
+ requestDraw();
+}
+dcanvas.addEventListener('pointerdown',event=>{
+ if(event.button!==0||gesture)return;
+ const point=editorPoint(event),hit=editorHit(point,event.pointerType==='touch');
+ if(!hit)return;
+ const piece=pieces[detailIndex],state=piece.sample,start=toSource(point);
+ const [cx,cy]=frameCenter(state.corners);
+ event.preventDefault();dcanvas.focus({preventScroll:true});
+ gesture={...hit,pointerId:event.pointerId,piece,state,start,from:piece.adjustment,
+  lastAngle:Math.atan2(start[1]-cy,start[0]-cx)};
+ dcanvas.setPointerCapture(event.pointerId);
+ setEditorHover(hit);
+ if(hit.mode==='move')dcanvas.style.cursor='grabbing';
+});
+dcanvas.addEventListener('pointermove',event=>{
+ const point=editorPoint(event);
+ if(!gesture)setEditorHover(editorHit(point));
+ else if(event.pointerId===gesture.pointerId)moveGesture(point);
+});
+dcanvas.addEventListener('pointerleave',()=>{if(!gesture)setEditorHover(null);});
+dcanvas.addEventListener('pointerup',event=>{
+ if(event.pointerId!==gesture?.pointerId)return;
+ finishGesture(true);setEditorHover(editorHit(editorPoint(event)));
+});
+for(const type of ['pointercancel','lostpointercapture']){
+ dcanvas.addEventListener(type,event=>{if(event.pointerId===gesture?.pointerId)finishGesture(false);});
+}
+undoButton.onclick=()=>replayChange(false);
+redoButton.onclick=()=>replayChange(true);
+zoomButton.onclick=()=>{
+ finishGesture(false);
+ if(zoomRegion){setZoom(null);return;}
+ const corners=pieces[detailIndex].sample.corners,[left,top,right,bottom]=pieces[detailIndex].sample.bounds;
+ setZoom({center:frameCenter(corners),span:Math.max(1,right-left,bottom-top)});
+};
+closeButton.onclick=closeDetail;
+document.getElementById('prev').onclick=()=>nextDetail(-1);
+document.getElementById('next').onclick=()=>nextDetail(1);
+document.addEventListener('keydown',event=>{
+ if(!ready||event.isComposing||collagePrintPopover.matches(':popover-open'))return;
+ const key=event.key.toLowerCase();
+ const historyKey=(event.metaKey||event.ctrlKey)&&!event.altKey;
+ if(historyKey&&(key==='z'||(event.ctrlKey&&key==='y'&&!event.shiftKey))){
+  event.preventDefault();replayChange(event.shiftKey||key==='y');
+  return;
+ }
+ if(drawer.hidden)return;
+ if(event.key==='Escape'){
+  if(gesture)finishGesture(false);else if(lookGesture)finishLookGesture(false);else closeDetail();
+ }else if((event.key==='ArrowLeft'||event.key==='ArrowRight')&&event.target.type!=='range'){
+  event.preventDefault();nextDetail(event.key==='ArrowRight'?1:-1);
+ }
+});
+new ResizeObserver(()=>{if(!drawer.hidden)requestDraw();}).observe(dcanvas);
+// ---- layout self-report for automated checks ----
+function layoutReport(){
+ if(!L?.panel)return null;
+ const {panel}=L,scrollTop=sourcePanel.scrollTop,maxScroll=sourcePanel.scrollHeight-sourcePanel.clientHeight;
+ const art=frameRect('.paper-frame'),photos=sources.map(s=>s.rect.bounds),boxes=[art,...photos];
+ const artInside=art.x>=-.5&&art.y>=-.5&&art.x+art.w<=W+.5&&art.y+art.h<=H+.5;
+ const photosReachable=photos.every(b=>b.x>=panel.x-.5&&b.x+b.w<=panel.x+panel.w+.5&&
+  b.y+scrollTop>=panel.y-.5&&b.y+scrollTop+b.h<=panel.y+panel.h+maxScroll+.5);
+ const overlap=(a,b)=>a.x<b.x+b.w-.5&&b.x<a.x+a.w-.5&&a.y<b.y+b.h-.5&&b.y<a.y+a.h-.5;
+ let overlaps=0;for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++)if(overlap(boxes[i],boxes[j]))overlaps++;
+ const endsInside=pieces.every(p=>{
+  const source=sources[p.source],{x,y}=source.rect.inverse.transformPoint(pose(p,1).end);
+  return x>=0&&y>=0&&x<=source.size[0]&&y<=source.size[1];
+ });
+ return {viewport:[W,H],side:L.side,art,photos,artInside,photosReachable,endsInside,
+  photoScale:L.photoScale,scrollTop,maxScroll,overlaps,pieces:pieces.length,sources:sources.length};
+}
+Object.defineProperty(window,'SOURCE_RETURN_LAYOUT',{get:layoutReport});
+// ---- load ----
+function load(src,label=src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('素材载入失败：'+label));im.src=DATA.images[src]??src;});}
+async function loadSource(source){
+ source.img=await load(source.image);
+}
+async function loadAppearanceAssets(piece){
+ const {texture,edges}=piece.appearance;
+ const compressed=Uint8Array.from(atob(edges),byte=>byte.charCodeAt(0));
+ const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate'));
+ const [image,buffer]=await Promise.all([load(texture,piece.id),new Response(stream).arrayBuffer()]);
+ piece.textureImg=image;
+ piece.edgeBytes=new Uint8Array(buffer);
+}
+window.addEventListener('resize',()=>{if(ready){finishGesture(false);resize();printButton();}});
+Promise.all([
+ load('images/paper.png').then(im=>DATA.paper=im),
+ DATA.stamp ? load(DATA.stamp.image).then(im=>DATA.stamp.img=im) : null,
+ ...sources.map(loadSource),
+ ...sources.map((s,i)=>load('images/tape-'+String(i+1).padStart(2,'0')+'.png').then(im=>{
+  s.tape=im;im.className='photo-tape';im.alt='';board.append(im);
+ })),
+ ...pieces.map(p=>Promise.all([load(p.piece),load(p.raw),load(p.hole),p.shadow?load(p.shadow):null,loadAppearanceAssets(p)])
+  .then(([artwork,raw,hole,shadow])=>{p.pieceImg=artwork;p.rawImg=raw;p.holeImg=hole;p.shadowImg=shadow;}))
+]).then(()=>{
+ pieces.forEach(piece=>{
+  piece.saveFailed={sample:false,appearance:false};
+  loadSample(piece);loadAppearance(piece);
+ });
+ watchButtonResolution();
+ resize();
+ // Prepare the first overview while the loading indicator is still on screen.
+ // Keep autoplay's clock separate from decoding, thumbnail scaling and GPU setup.
+ poses=pieces.map(p=>pose(p,1));
+ for(const source of sources)sourceFrame(source);
+ if(!reducedMotion.matches)prepareFirstFlight();
+ ready=true;updateExport();updatePlay();document.getElementById('loading').classList.add('done');
+ collagePrintToggle.disabled=false;
+ document.getElementById('source-print-options').disabled=false;
+ document.querySelectorAll('.controls button,.controls input').forEach(el=>el.disabled=false);
+ function enterViewer(){
+  stop();
+  const query=new URLSearchParams(location.search);
+  const selected=pieces.find(piece=>piece.id===query.get('piece'));
+  const position=query.get('t');
+  const hasPosition=position!==null && position.trim()!=='' && Number.isFinite(Number(position));
+  if(!drawer.hidden)closeDetail();
+  setProgress(hasPosition?Number(position):selected?1:0);
+  if(selected)showDetail(selected.index);
+  else if(!hasPosition)animateTo(1);
+ }
+ enterViewer();
+ if(new URLSearchParams(location.search).get('print')==='1')collagePrintToggle.click();
+ window.addEventListener('pageshow',event=>{if(event.persisted)enterViewer();});
+ // Browser checks use real pointer input for the editor.
+ window.SOURCE_RETURN_CHECK=Object.freeze({
+  hover:()=>hover,progress:()=>progress,setProgress:t=>{stop();setProgress(t);},
+  probeSmallest:()=>{const r=canvas.getBoundingClientRect(),s=[...pieces].sort((a,b)=>Math.max(...a.size)-Math.max(...b.size))[0],art=L.art,end=pose(s,1).end;
+   const ax=art.x+s.artCenter[0]*art.scale,ay=art.y+s.artCenter[1]*art.scale;
+   return {index:s.index,artTop:pickExact(ax,ay),art:[r.left+ax,r.top+ay],end:[r.left+end.x,r.top+end.y]};}});
+ document.documentElement.dataset.ready='1';
+}).catch(error=>{document.getElementById('loading').textContent='作品内嵌素材未能完整载入，请重新打开文件。';console.error(error);document.documentElement.dataset.ready='error';});
+</script>
+</body>
+</html>

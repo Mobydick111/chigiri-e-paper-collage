@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "total_colors": 10,
+  "colors": [
+    {"id": "warm_white", "hex": "#F1ECE2", "role": "default_background"},
+    {"id": "near_black", "hex": "#252321", "role": "dark_background"},
+    {"id": "brick_red", "hex": "#A94B45", "role": "accent"},
+    {"id": "ochre_orange", "hex": "#B8753E", "role": "warm_mid"},
+    {"id": "mustard_yellow", "hex": "#C7A43C", "role": "light_warm"},
+    {"id": "moss_green", "hex": "#68764A", "role": "natural_mid"},
+    {"id": "blue_gray", "hex": "#657B86", "role": "cool_mid"},
+    {"id": "indigo_gray", "hex": "#4F6077", "role": "cool_dark"},
+    {"id": "mauve_gray", "hex": "#866A76", "role": "muted_accent"},
+    {"id": "umber_brown", "hex": "#765846", "role": "earth_dark"}
+  ]
+}
