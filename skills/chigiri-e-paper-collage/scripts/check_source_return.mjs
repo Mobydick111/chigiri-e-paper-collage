@@ -840,6 +840,14 @@ try {
     await shot(sessionId,`${w}x${h}-overview.png`);
     if(w>740&&out.layout.maxScroll>0){
       assert.ok(Math.abs(out.layout.photoScale-.9)<1e-6);
+      const {art}=await evaluate(sessionId,'SOURCE_RETURN_CHECK.probeSmallest()');
+      await mouse(sessionId,'mouseMoved',...art);
+      out.hoverBeforeScroll=await evaluate(sessionId,`new Promise(resolve=>requestAnimationFrame(()=>{
+        const {x,y,h}=L.panel;
+        // The gutter between the artwork and source column is transparent except for the hover line.
+        const gutter=ctx.getImageData(Math.floor((x-19)*DPR),0,Math.ceil(14*DPR),canvas.height).data;
+        resolve({below:poses[hover]?.end.y>y+h,connected:gutter.some((value,i)=>i%4===3&&value>0)});
+      }))`);
       const bottom=await scrollPhotos(sessionId,out.layout.maxScroll);
       assert.deepEqual(bottom.art,out.layout.art);
       out.scrolledTo=bottom.top;

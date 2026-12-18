@@ -337,6 +337,7 @@ class SourceReturnBrowserTests(AssembledRun, unittest.TestCase):
         self.assert_page_works(result)
         self.assertAlmostEqual(result['layout']['photoScale'], .9)
         self.assertGreater(result['layout']['maxScroll'], 0)
+        self.assertEqual(result['hoverBeforeScroll'], dict(below=True, connected=True))
         self.assertEqual(result['scrolledTo'], result['layout']['maxScroll'])
 
     def test_stamp_appears_at_its_recorded_position_after_assembly(self):

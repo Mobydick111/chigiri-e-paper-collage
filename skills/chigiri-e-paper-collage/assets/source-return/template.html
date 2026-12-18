@@ -1048,20 +1048,31 @@ function drawArtworkHover(piece,pose,ctx){
  ctx.globalAlpha=1-smooth((pose.t-.95)/.05);ctx.drawImage(hoverOutline,left,top);
  ctx.restore();
 }
-function drawSourceHover(p,a,ctx){
- if(a.end.y<L.panel.y||a.end.y>L.panel.y+L.panel.h){loupe.style.display='none';return;}
+function drawSourceOutline(p,ctx){
  const r=sources[p.source].rect,[hx0,hy0,hx1,hy1]=sourceBounds(p);
- ctx.save();ctx.strokeStyle='#d4ad54';ctx.lineWidth=2;
  const minBox=10;
- ctx.save();ctx.translate(r.cx,r.cy);ctx.rotate(r.angle);ctx.translate(-r.w/2,-r.h/2);
+ ctx.save();ctx.strokeStyle='#d4ad54';ctx.lineWidth=2;
+ ctx.translate(r.cx,r.cy);ctx.rotate(r.angle);ctx.translate(-r.w/2,-r.h/2);
  const sw=Math.max(minBox,(hx1-hx0)*r.scale),sh=Math.max(minBox,(hy1-hy0)*r.scale);
  if(edits.has(p)&&Math.min((hx1-hx0)*r.scale,(hy1-hy0)*r.scale)>=minBox){
   traceFrame(ctx,p.sample.corners.map(([x,y])=>[x*r.scale,y*r.scale]));ctx.stroke();
  }else ctx.strokeRect((hx0+hx1)*r.scale/2-sw/2,(hy0+hy1)*r.scale/2-sh/2,sw,sh);
  ctx.restore();
- ctx.setLineDash([5,6]);ctx.strokeStyle='#6c8455aa';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.end.x,a.end.y);ctx.stroke();ctx.setLineDash([]);
- ctx.fillStyle='#e5bb5a';ctx.beginPath();ctx.arc(a.end.x,a.end.y,3.5,0,Math.PI*2);ctx.fill();ctx.restore();
- drawLoupe(p,a);
+}
+function drawSourceHover(p,a,ctx){
+ const {x,y}=a.end,top=L.panel.y,bottom=top+L.panel.h;
+ const direction=y<top?-1:y>bottom?1:0;
+ const tipY=direction<0?top+6:direction>0?bottom-6:y;
+ if(!direction)drawSourceOutline(p,ctx);
+ ctx.save();
+ ctx.setLineDash([5,6]);ctx.strokeStyle='#6c8455aa';ctx.lineWidth=1.2;
+ ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(x,tipY);ctx.stroke();
+ ctx.fillStyle='#e5bb5a';ctx.beginPath();
+ if(direction){
+  ctx.moveTo(x,tipY);ctx.lineTo(x-5,tipY-direction*8);ctx.lineTo(x+5,tipY-direction*8);ctx.closePath();
+ }else ctx.arc(x,y,3.5,0,Math.PI*2);
+ ctx.fill();ctx.restore();
+ if(direction)loupe.style.display='none';else drawLoupe(p,a);
 }
 // A paper smaller than this on screen gets a magnified view of its source cut.
 const LOUPE_BELOW=28;
