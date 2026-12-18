@@ -1,22 +1,142 @@
-# Chigiri-e · 相册撕纸拼贴
+<div align="center">
 
-把旅行照片、日常随拍变成一幅撕纸画。每一片纸都从你提供的照片取材。除了成品 PNG，你还会得到一个可在浏览器里打开的互动网页，点击纸片可以看到它来自哪张照片、裁取了哪个位置。
+[中文](./README.zh.md) · **English**
 
-![用照片里的青色纹理拼成的飞鱼](skills/chigiri-e-paper-collage/references/knowledge/evidence/sha256/57046b4c63be04c40efdac55877e2197273d0abac7d37fd55916d94882b45da2.png)
+# Chigiri-e Paper Collage
 
-## 安装到 Codex
+</div>
 
-先准备 Python 3.12 和 Node.js 22.20 或更新版本。下面的命令适用于 macOS 和 Linux。Windows 用户请在 WSL 中运行 Codex 和安装命令。
+**Take your favorite photos apart and piece them back together as a torn-paper collage inspired by [Setsu Kimura](https://x.com/setsu0107).**
 
-**第一步，安装 Skill。** 使用 [Skills CLI](https://github.com/vercel-labs/skills) 安装到当前用户。
+Give Chigiri-e a handful of photos. It picks out colors, textures, and patterns to build a new picture, one scrap at a time. You get a high-resolution PNG and an interactive page. Click any piece to see exactly where it came from in the original photo, then adjust its crop, color, or torn edges.
+
+[![MIT](https://img.shields.io/badge/License-MIT-597459)](LICENSE)
+![Codex](https://img.shields.io/badge/Codex-222222)
+![Claude Code](https://img.shields.io/badge/Claude_Code-B95B3C)
+<!-- Add a version badge after the first release. -->
+
+[Gallery](#gallery) · [Live demo](#live-demo) · [Edit individual pieces](#edit-individual-pieces) · [Installation](#installation) · [Try it](#try-it)
+
+<img src="demo.webp" width="100%" alt="Paper scraps flying back to their source photos and coming together again as a collage">
+
+## Gallery
+
+<table width="100%">
+  <tr>
+    <td width="50%" align="center"><img src="gallery/把东极岛装进瓶里.webp" alt="Lighthouse in a Bottle" width="100%"><br><strong>Lighthouse in a Bottle</strong></td>
+    <td width="50%" align="center"><img src="gallery/泉州游鱼.webp" alt="Sea Bream" width="100%"><br><strong>Sea Bream</strong></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="gallery/舌尖一卷.webp" alt="Orange Cat Licking Its Lips" width="100%"><br><strong>Orange Cat Licking Its Lips</strong></td>
+    <td width="50%" align="center"><img src="gallery/风中的猎隼.webp" alt="Falcon on a Branch" width="100%"><br><strong>Falcon on a Branch</strong></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="gallery/镜里的格拉纳达.webp" alt="Palace in a Hand Mirror" width="100%"><br><strong>Palace in a Hand Mirror</strong></td>
+    <td width="50%" align="center"><img src="gallery/盆沿上的一抹蓝.webp" alt="Indigo Cloth in a Wooden Basin" width="100%"><br><strong>Indigo Cloth in a Wooden Basin</strong></td>
+  </tr>
+</table>
+
+## Live demo
+
+**[Rising Tide in Quanzhou](https://github.com/Mobydick111/chigiri-e-paper-collage/blob/gh-pages/index.html)** · Private preview. Choose **Download raw file** on GitHub, then open the downloaded HTML file in your browser.
+
+Open the artwork in a desktop or mobile browser. No installation is needed. Choose **归位** (Return) to watch the pieces fly back to their photos, then **拼回** (Reassemble) to bring the picture back together. Select a piece and try a different crop.
+
+## Inspiration
+
+I love the torn-paper collages [Setsu Kimura](https://x.com/setsu0107) makes from old newspapers. I’m drawn to the way a scrap of ordinary newsprint takes on a new life in her hands. Her work made me want to try the same thing with my favorite photos, to take apart scenes from my travels and small moments from everyday life and see those memories take a new shape.
+
+## What Chigiri-e can do
+
+| Stage | What happens |
+| --- | --- |
+| Subject | The agent looks through your photos, imagines two scenes, and chooses one to draw. You can also pick the subject yourself. |
+| Composition | Start with a description, a reference image, or a finished collage design. |
+| Materials | The agent looks for lettering, patterns, colors, light, and shadow in your photos and tries different crops for each piece. |
+| Paper | Torn fibers, ragged edges, exposed white paper, and soft shadows give overlapping pieces depth. |
+| Interaction | Send pieces back to their photos, reassemble the collage, or trace and edit a single piece. |
+| Finishing touches | Apply a CMYK halftone to the whole image or ask the agent to add a personal seal and a handwritten date. |
+| Export | Save a high-resolution PNG and a standalone interactive HTML file. |
+
+## How the collage takes shape
+
+### Finding the right paper in a photo
+
+You can make a flying fish without a single fish in your album. The drawing gives the scales and fins their shapes. Your photos fill in the details.
+
+![A flying fish with pale blue fins, overlapping turquoise scales, and a forked orange tail](泉州潮生.webp)
+
+*Rising Tide in Quanzhou.* Follow the scales along the fish’s side. Rounded swirls of celadon glaze alternate with fine strands of seaweed.
+
+| Material in a photo | What it can become | What to look for |
+| --- | --- | --- |
+| Celadon glaze and seaweed | Fish scales | Alternate rounded patterns with fine lines so neighboring scales stand out. |
+| A lightly clouded sky | A spread fin | Look for broad patches of pale blue with subtle shifts in light along each long strip. |
+| Reflected light on water | A silvery back | Follow the curve of the back with a bright streak and keep a sliver of shadow beside it. |
+| Gold ornamentation | The rim of a hand mirror | Find a bright line next to a dark band and follow the curve of the frame. |
+
+### Choosing the size and spacing of each piece
+
+Small, staggered scraps make good scales. A few long strips let a fin fan out. When a single patch of a photo already shifts from light to dark, keep it intact and let that light give the subject volume.
+
+### Keeping the edges and original colors visible
+
+Let a little backing paper show between pieces of similar color. Where pieces overlap, frayed edges, a white core, and a faint shadow suggest thickness. Start with a photo close to the color you want, then make small adjustments to preserve the texture and shading.
+
+## Edit individual pieces
+
+Suppose the pattern on one scale runs across the fish. You can turn it to follow the body without disturbing the rest of the collage.
+
+1. **Select the scale.** Open **取样** (Sample) to see the source photo and crop box.
+2. **Reframe the photo.** Drag the box to move it, drag a corner to resize it, or drag just outside a corner to rotate it. The scale keeps its shape and position.
+3. **Compare it with nearby scales.** Lower the saturation under **调色** (Color) or narrow the white edge under **纸边** (Paper edges).
+4. **Export a PNG.** Undo or redo at any time. Use **上一片** (Previous) and **下一片** (Next) to keep editing.
+
+| Scope | Controls |
+| --- | --- |
+| Crop per piece | Position, zoom, rotation |
+| Color per piece | Strength of the original color adjustments, brightness, contrast, saturation, hue |
+| Edges per piece | Roughness of the tear and width of the white edge |
+| CMYK halftone for the whole image | Screen frequency, angle offset, output DPI, effect strength |
+
+To swap a source photo or change a piece’s shape, ask the agent to keep working from the current version.
+
+> Use the evening sky photo from my album for the left fin. Keep its outline and leave every other piece alone.
+
+## How it works
+
+```text
+01  Browse photos      →  Identify colors, textures, and patterns
+02  Pick a subject     →  Choose a scene or use your idea
+03  Prepare a design   →  Work from text, a reference, or a finished design
+04  Trace the pieces   →  Define outlines and stacking order
+05  Try photo crops    →  Check each piece in the full composition
+06  Assemble the image →  Add torn edges, fibers, thickness, and shadows
+07  Review and revise  →  Check composition, key features, and seams
+08  Deliver the work   →  High-resolution PNG and interactive HTML
+```
+
+## Installation
+
+Use Codex or Claude Code with Python 3.12 or later and Node.js 22.20 or later. The commands below work on macOS and Linux. On Windows, run the agent and the commands in WSL. Automated checks of the interactive page also require Chrome or Chromium.
+
+### 1. Install the skill for your agent
+
+**Codex**
 
 ```sh
 npx skills add Mobydick111/chigiri-e-paper-collage --skill chigiri-e-paper-collage -g -a codex
 ```
 
-如果已经下载仓库，可以在仓库根目录把上面的 `Mobydick111/chigiri-e-paper-collage` 换成 `.`。也可以手动把 [Skill 目录](skills/chigiri-e-paper-collage) 完整复制到 `~/.agents/skills/` 下。安装前请检查是否已有同名 Skill，尤其是指向开发目录的本地链接。
+**Claude Code**
 
-**第二步，安装图像处理依赖。** 在终端执行一次。环境放在 Skill 外，更新 Skill 后可以继续用。
+```sh
+npx skills add Mobydick111/chigiri-e-paper-collage --skill chigiri-e-paper-collage -g -a claude-code
+```
+
+### 2. Install and verify Python dependencies
+
+Set `skill` to the folder containing `SKILL.md`. The example uses Codex. For Claude Code, replace the first line with `skill="$HOME/.claude/skills/chigiri-e-paper-collage"`.
 
 ```sh
 skill="$HOME/.agents/skills/chigiri-e-paper-collage"
@@ -26,42 +146,150 @@ python -m pip install -r "$skill/requirements.txt"
 python "$skill/scripts/check_environment.py"
 ```
 
-重新打开 Codex 会话，确认能看到 `$chigiri-e-paper-collage`。本地自检只检查 Python 依赖和知识库。创作需要智能体能读取图片并使用生图、编辑工具。默认优先使用内置工具，缺少相应能力时可[配置自己的 OpenAI API](skills/chigiri-e-paper-collage/references/image-backends.md)。API 调用可能产生费用。
+Start a new session and check that Codex recognizes `$chigiri-e-paper-collage` or Claude Code recognizes `/chigiri-e-paper-collage`.
 
-正式拼贴还需要能够独立看图的子 Agent。锁定素材前，它会对照参考图、照片和真实试贴检查色彩、纹样与细节。退回后主 Agent 最多返修两轮，每轮重新送审。无法调用独立评审时会保留试贴，等恢复后继续。
+### 3. Check image support
 
-## 第一次创作
+The local check covers Python dependencies and the knowledge base. To complete a collage, the agent also needs to view, generate, and edit images and call an independent subagent that can inspect trial compositions.
 
-把 JPG、PNG 或 WebP 照片放在一个文件夹里，在 Codex 中发送下面任意一条。把示例路径改为自己的照片路径。
+- **Codex** uses its built-in image tool first.
+- **Claude Code** requires you to configure an image generation API.
 
-| 想做什么 | 可以这样说 |
+If a built-in tool is unavailable, connect an API that supports both image generation and editing.
+
+## Try it
+
+Put your photos in one folder, choose a prompt, and replace the sample paths with your own. For Claude Code, change the initial `$` in each Codex example to `/`.
+
+### `album` · Let the photos suggest a subject
+
+```text
+$chigiri-e-paper-collage album "./travel-photos" Pick a small scene that catches your eye in these travel photos and turn it into a postcard.
+```
+
+### `text` · Describe a subject
+
+```text
+$chigiri-e-paper-collage text Make a flying fish leaping out of the water. Use the celadon glaze in "./travel-photos" for its scales and the sky for its fins.
+```
+
+### `ref` · Work from a reference image
+
+```text
+$chigiri-e-paper-collage ref "./cat.jpg" Keep the tilt of this cat’s head and its expression. Use textures from "./travel-photos" for its markings.
+```
+
+### `direct` · Keep an existing design
+
+If you’ve already planned each piece or made a collage design with another model, use `direct` to skip redrawing. Supply a finished design with clear seams, an opaque background, and no annotations. The skill traces the seams and fills each piece from your album, preserving the composition.
+
+```text
+$chigiri-e-paper-collage direct "./design.png" Follow the existing seams, keep the composition, and rebuild the collage with textures from "./travel-photos".
+```
+
+## Export and share
+
+| File | How to use it |
 | --- | --- |
-| 让它看相册选题 | `$chigiri-e-paper-collage album "./旅行照片" 选一个小场景做拼贴。` |
-| 已经想好主体 | `$chigiri-e-paper-collage text 一盏鲤鱼灯，用 "./旅行照片" 做拼贴。` |
-| 参考图片构图 | `$chigiri-e-paper-collage ref "./猫.jpg" 照着猫的姿态画，从 "./旅行照片" 选材。` |
-| 沿用现成画稿 | `$chigiri-e-paper-collage direct "./定稿.png" 保留纸缝，用 "./旅行照片" 换材质。` |
+| **High-resolution PNG** | Save, print, or share the finished artwork. Landscape images are 1536 × 1024 and portraits are 1024 × 1536. |
+| **Interactive HTML** | Open it on a phone or computer. Send the complete file or host it as a webpage so friends can explore the photos and edit the pieces. |
 
-[更多用法和画稿要求](examples/README.md) · [七阶段拼贴速查](skills/chigiri-e-paper-collage/references/knowledge/quick-reference.md)
+**The HTML file includes viewable source photos.** Before sharing, check every full photo, including areas outside the crops. Share the PNG alone if you only want people to see the finished piece.
 
-## 照片与隐私
+Edits made in the browser stay on your device. Export a fresh PNG to share your changes.
 
-智能体会读取照片。根据所选服务和任务，画稿、参考图或局部素材可能发送给图像服务。请只使用有权处理的素材。**互动网页内含可回看的照片**，分享前先检查每张来源图。只想展示成品时，可以单独分享 PNG。
+## Frequently asked questions
 
-把相册、制作目录、API 密钥和个人经验记录留在仓库外。不要把包含个人路径、原照或密钥的日志贴到公开问题中。
+<details>
+<summary>Which coding agents can I use?</summary>
 
-## 常见问题
+- **Codex** uses its built-in image tool first. Invoke the skill with `$chigiri-e-paper-collage`.
+- **Claude Code** requires an image generation API. Invoke the skill with `/chigiri-e-paper-collage`.
 
-- **找不到 Skill？** 确认安装目录下直接有 `SKILL.md`，重启会话。其他智能体的安装位置可能不同。
-- **缺少 Python 包？** 在同一个虚拟环境里重新执行第二步。升级后也应重新核对依赖，图像库版本变化可能影响像素。
-- **生图失败？** 检查当前工具是否支持图像编辑。使用自有 API 时，请确认账号有指定模型的使用权限，密钥保存在仓库外。
-- **怎样打开结果？** 在浏览器中打开交付的 HTML。网页检查工具需要 Node.js 和 Chrome 或 Chromium，查看成品无需安装开发工具。
+If needed, connect an API that can generate and edit images. See [Installation](#installation).
 
-## 开发与授权
+</details>
 
-欢迎提交问题和改进。[参与贡献](CONTRIBUTING.md) · [开发与验证](docs/README.md)
+<details>
+<summary>How many photos should I use?</summary>
 
-原创代码、文档和项目自有素材采用 [MIT](LICENSE)。用户提供的照片及外部作品遵循各自权利人的授权。木村セツ作品的[观察笔记](skills/chigiri-e-paper-collage/references/kimura-observation.md)提供来源链接。
+Start with **five or more photos**. Mix wide shots with close-ups of fabric, walls, signs, or food. A wider range of colors and textures gives you more choices for each piece.
 
-- [Paperlab 0.9.1](https://www.npmjs.com/package/paperlab/v/0.9.1) 的 `sticker` 和 `lift` 动效由 Noor Mtir 创作，Copyright 2026 Noor Mtir，采用 [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)。已提取这两个组件，与 Three.js 0.185.1 和 Zod 4.6.7 一起压缩打包。后两者采用 MIT。[完整许可证和署名](skills/chigiri-e-paper-collage/assets/source-return/vendor/NOTICES.txt)也随互动网页分发。
-- [Child Fun Sans、Tape Flow 和 ZCOOL KuaiLe](skills/chigiri-e-paper-collage/assets/source-return/fonts) 各自遵循 SIL Open Font License 1.1。
-- 归位图标使用 [Font Awesome Free 6.7.2](https://fontawesome.com/license/free) 的 arrow-rotate-left，© Fonticons, Inc.，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，以 Canvas 路径绘制并添加网点效果。
+</details>
+
+<details>
+<summary>How long does a collage take?</summary>
+
+Usually **15–30 minutes**. The number of photos, complexity of the scene, image service speed, and rounds of revision all affect the time.
+
+</details>
+
+<details>
+<summary>Can I change just one detail?</summary>
+
+Yes. Select the piece in the interactive page to adjust its crop, color, or edges. To change the source photo or redraw the seams, tell the agent which area to change and what to keep.
+
+</details>
+
+<details>
+<summary>Do friends need the skill to open the interactive artwork?</summary>
+
+No. Send the complete HTML file. If a messaging app only shows a preview, download the file and open it in a browser.
+
+</details>
+
+## Project structure
+
+```text
+chigiri-e-paper-collage/
+├── skills/
+│   └── chigiri-e-paper-collage/
+│       ├── SKILL.md                    # Skill entry point and instructions
+│       ├── requirements.txt            # Python dependencies
+│       ├── agents/                     # Agent configuration
+│       ├── assets/                     # Visual and interactive assets
+│       │   ├── paper-backgrounds/      # Backing papers
+│       │   ├── paper-palette.json      # Paper colors
+│       │   ├── presets/                # Presets
+│       │   └── source-return/          # Return animation and piece editor
+│       ├── references/                 # Artistic and technical guides
+│       │   ├── kimura-observation.md   # Notes on Setsu Kimura’s work
+│       │   ├── subject-catalogue.md    # Subject ideas
+│       │   ├── geometry.md             # Piece boundaries and geometry
+│       │   ├── materials.md            # Photo selection and cropping
+│       │   ├── assembly.md             # Tearing and assembly
+│       │   ├── joint-review.md         # Review and revision
+│       │   └── knowledge/              # Knowledge base
+│       └── scripts/                    # Image processing and collage scripts
+├── examples/                           # Usage examples
+├── docs/                               # Development and validation guides
+├── benchmarks/                         # Performance benchmarks
+├── tests/                              # Automated tests
+├── tools/                              # Development and export tools
+├── .github/workflows/                  # Continuous integration
+├── CONTRIBUTING.md                     # Contribution guide
+├── README.md                           # English README
+├── README.zh.md                        # Chinese README
+└── LICENSE                             # MIT License
+```
+
+## Contributing
+
+Share feedback, artwork, and material ideas in [Issues](https://github.com/Mobydick111/chigiri-e-paper-collage/issues). Which texture did you spot in a photo, and what did it become?
+
+Read the [contribution guide](CONTRIBUTING.md) before opening a pull request. Share only work you have permission to show. Remove private photos, local paths, credentials, and interactive files containing source photos from public submissions.
+
+## Credits and license
+
+Thank you to [Setsu Kimura](https://x.com/setsu0107) for the inspiration.
+
+The [MIT License](LICENSE) covers the project’s original code, documentation, and project-owned assets. Using the skill does not automatically place your photos or artwork under the MIT License. Third-party materials remain subject to their respective owners’ terms.
+
+<details>
+<summary>Third-party components, fonts, and icons</summary>
+
+- Noor Mtir created the `sticker` and `lift` effects in [Paperlab 0.9.1](https://www.npmjs.com/package/paperlab/v/0.9.1), © 2026 Noor Mtir, licensed under [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). The interactive page bundles these two components in minified form with Three.js 0.185.1 and Zod 4.6.7, both MIT-licensed. It ships with the [full licenses and credits](skills/chigiri-e-paper-collage/assets/source-return/vendor/NOTICES.txt).
+- [Child Fun Sans, Tape Flow, and ZCOOL KuaiLe](skills/chigiri-e-paper-collage/assets/source-return/fonts) use the SIL Open Font License 1.1.
+- The return icon adapts arrow-rotate-left from [Font Awesome Free 6.7.2](https://fontawesome.com/license/free), © Fonticons, Inc., under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was redrawn with Canvas paths and a halftone effect.
+
+</details>
