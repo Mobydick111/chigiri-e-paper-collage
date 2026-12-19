@@ -13,7 +13,7 @@
 [![MIT](https://img.shields.io/badge/License-MIT-597459)](LICENSE)
 ![Codex](https://img.shields.io/badge/Codex-222222)
 ![Claude Code](https://img.shields.io/badge/Claude_Code-B95B3C)
-<!-- 发布首个版本后加入版本徽章 -->
+[![最新版本](https://img.shields.io/github/v/release/Mobydick111/chigiri-e-paper-collage?label=version)](https://github.com/Mobydick111/chigiri-e-paper-collage/releases/latest)
 
 [作品画廊](#作品画廊) · [在线体验](#在线体验) · [逐片编辑](#逐片编辑) · [快速安装](#快速安装) · [试试看](#试试看)
 

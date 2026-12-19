@@ -13,7 +13,7 @@ Give Chigiri-e a handful of photos. It picks out colors, textures, and patterns 
 [![MIT](https://img.shields.io/badge/License-MIT-597459)](LICENSE)
 ![Codex](https://img.shields.io/badge/Codex-222222)
 ![Claude Code](https://img.shields.io/badge/Claude_Code-B95B3C)
-<!-- Add a version badge after the first release. -->
+[![Latest release](https://img.shields.io/github/v/release/Mobydick111/chigiri-e-paper-collage?label=version)](https://github.com/Mobydick111/chigiri-e-paper-collage/releases/latest)
 
 [Gallery](#gallery) · [Live demo](#live-demo) · [Edit individual pieces](#edit-individual-pieces) · [Installation](#installation) · [Try it](#try-it)
 
