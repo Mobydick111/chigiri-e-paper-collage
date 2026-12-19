@@ -38,7 +38,7 @@
 
 ## 在线体验
 
-**[《泉州潮生》](https://github.com/Mobydick111/chigiri-e-paper-collage/blob/gh-pages/index.html)** · 私有预览期间，请在 GitHub 文件页点击 **Download raw file**，下载后用浏览器打开。
+**[在线体验《泉州潮生》 ↗](https://mobydick111.github.io/chigiri-e-paper-collage/)**
 
 用手机或电脑浏览器打开作品，无需安装。点「归位」，看纸片飞回各自的照片，再点「拼回」，看它们重新组成画面。试着选中一片纸，换个取景。
 

@@ -38,7 +38,7 @@ Give Chigiri-e a handful of photos. It picks out colors, textures, and patterns 
 
 ## Live demo
 
-**[Rising Tide in Quanzhou](https://github.com/Mobydick111/chigiri-e-paper-collage/blob/gh-pages/index.html)** · Private preview. Choose **Download raw file** on GitHub, then open the downloaded HTML file in your browser.
+**[Try Rising Tide in Quanzhou ↗](https://mobydick111.github.io/chigiri-e-paper-collage/)**
 
 Open the artwork in a desktop or mobile browser. No installation is needed. Choose **归位** (Return) to watch the pieces fly back to their photos, then **拼回** (Reassemble) to bring the picture back together. Select a piece and try a different crop.
 
